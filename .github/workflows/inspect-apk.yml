@@ -1,0 +1,38 @@
+name: Inspect original APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/inspect-apk.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reconstruct original
+        run: |
+          for n in 1 2 3; do unzip -o "tzlil-part-$n.zip"; done
+          cat tzlil.apk.part1 tzlil.apk.part2 tzlil.apk.part3 > original.apk
+          unzip -tq original.apk
+          sha256sum original.apk
+      - name: Decode
+        run: |
+          curl --fail --location --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          java -jar apktool.jar d -f original.apk -o decoded
+      - name: Locate playback and lock screen code
+        run: |
+          mkdir -p inspection
+          cp decoded/AndroidManifest.xml inspection/
+          find decoded -iname '*lock*' -o -iname '*player*' -o -iname '*media*' > inspection/paths.txt
+          grep -rilE 'ACTION_SCREEN_ON|setShowWhenLocked|showWhenLocked|seekTo|MediaSession|TYPE_APPLICATION_OVERLAY' decoded/smali* > inspection/candidates.txt || true
+          cat inspection/paths.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-inspection
+          path: inspection/
