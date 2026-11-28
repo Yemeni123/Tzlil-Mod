@@ -1,0 +1,48 @@
+name: Prepare targeted APK patch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/prepare-patch.yml'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reconstruct and decode
+        run: |
+          for n in 1 2 3; do unzip -o "tzlil-part-$n.zip"; done
+          cat tzlil.apk.part1 tzlil.apk.part2 tzlil.apk.part3 > original.apk
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          java -jar apktool.jar d -f original.apk -o decoded
+      - name: Inspect exact app integration
+        run: |
+          mkdir -p inspection
+          cp decoded/AndroidManifest.xml inspection/
+          find decoded/smali* -path '*/com/tzlil/player/*' -name '*.smali' > inspection/app-classes.txt
+          cat inspection/app-classes.txt
+          echo '=== MANIFEST ==='
+          cat decoded/AndroidManifest.xml
+          echo '=== LOCK SCREEN ==='
+          find decoded/smali* -path '*/com/tzlil/player/ui/LockScreenActivity*.smali' -print -exec cat {} \;
+          echo '=== APP PLAYBACK METHODS AND REFERENCES ==='
+          while IFS= read -r f; do
+            grep -nE '^\.method.*(seek|[Pp]lay|[Pp]ause|[Qq]ueue|[Tt]imer|[Nn]ext|[Pp]revious)|ACTION_SCREEN_ON|setShowWhenLocked|TYPE_APPLICATION_OVERLAY|Lcom/tzlil/player/ui/LockScreenActivity;' "$f" | sed "s|^|$f:|" || true
+          done < inspection/app-classes.txt | tee inspection/playback-methods.txt
+          find decoded/smali* -path '*/com/tzlil/player/*' -name '*.smali' -print0 | tar --null -T - -czf inspection/app-smali.tar.gz
+      - name: Verify unchanged rebuild
+        run: |
+          java -jar apktool.jar b decoded -o baseline-unsigned.apk
+          unzip -tq baseline-unsigned.apk
+          echo 'Baseline rebuild passed (unsigned, not a modified APK).'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-inspection
+          path: inspection/
