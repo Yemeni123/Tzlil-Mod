@@ -15,3 +15,5 @@ Only the custom lock screen and floating player UI may be changed; preserve the 
 Preserve original main UI and features. Inspect decoded APK first; confirm actual integration points, build and sign, and test on Android. No completed implementation yet.
 
 - Sleep timer: retain presets and allow arbitrary custom duration in hours, minutes and seconds; validate input, display remaining countdown, allow cancellation, and pause playback on expiry. Keep controls accessible from the lock screen.
+
+- Sleep timer alternative mode: stop after a user-entered positive number of completed tracks, counting the currently playing track as the first when it ends. Display remaining track count, allow cancellation or editing, and pause at the final track boundary before the next track begins. Manual skips do not count as completed tracks. Preserve existing queue behavior outside this mode.
