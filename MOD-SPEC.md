@@ -13,3 +13,5 @@ Only the custom lock screen and floating player UI may be changed; preserve the 
 
 ## Verification
 Preserve original main UI and features. Inspect decoded APK first; confirm actual integration points, build and sign, and test on Android. No completed implementation yet.
+
+- Sleep timer: retain presets and allow arbitrary custom duration in hours, minutes and seconds; validate input, display remaining countdown, allow cancellation, and pause playback on expiry. Keep controls accessible from the lock screen.
