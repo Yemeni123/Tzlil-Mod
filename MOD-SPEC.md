@@ -4,9 +4,9 @@ Only the custom lock screen and floating player UI may be changed; preserve the 
 ## Lock screen
 - Automatically show on screen wake during playback, subject to Android permissions; never bypass secure keyguard.
 - Modern compact Hebrew RTL design suitable for Jelly Star.
-- Previous track on right, next track on left; mirrored track icons and correct action mapping. Seek +/-10 seconds with explicit labels.
+- Force the transport controls to LTR even in Hebrew RTL UI: previous track at physical left with left-pointing icon, next track at physical right with right-pointing icon; rewind 10 seconds left, forward 10 seconds right. Verify physical order and action mapping.
 - Expandable live playback queue, highlight current track, select another queued track without unlocking if supported safely by existing playback API.
-- Seek bar, remaining time, album art, shuffle, repeat, favorites, sleep timer where existing mechanisms support them.
+- Live seek bar showing actual current playback position and total duration, with elapsed and remaining time; tap or drag to seek to any supported position, synchronized with actual playback. Album art, shuffle, repeat, favorites, sleep timer where existing mechanisms support them.
 
 ## Floating player
 - Compact draggable overlay with minimize and close; playback controls and +/-10 seconds. User-granted overlay permission, no root.
