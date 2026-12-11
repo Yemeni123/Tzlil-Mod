@@ -17,12 +17,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Verify inputs and compare
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for n in 1 2 3 4; do
-            if [ ! -f "tzlil-2245-part-$n.zip" ]; then echo "::error::Missing 22.45 part $n"; exit 1; fi
-            unzip -o "tzlil-2245-part-$n.zip"
-          done
-          cat tzlil-2245.apk.part{1,2,3,4} > new.apk
+          if [ -f tzlil-2245-part-1.zip ] && [ -f tzlil-2245-part-2.zip ] && [ -f tzlil-2245-part-3.zip ] && [ -f tzlil-2245-part-4.zip ]; then
+            for n in 1 2 3 4; do unzip -o "tzlil-2245-part-$n.zip"; done
+            cat tzlil-2245.apk.part{1,2,3,4} > new.apk
+          else
+            gh release download base-2245 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --output new.apk
+          fi
           echo '03ebcea3716ed01473e11443be2cfc07d93405211a02c7fddd6bd851863997b6  new.apk' | sha256sum -c -
           for n in 1 2 3; do unzip -o "tzlil-part-$n.zip"; done
           cat tzlil.apk.part{1,2,3} > old.apk
