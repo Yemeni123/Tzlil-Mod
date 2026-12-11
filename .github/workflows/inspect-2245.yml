@@ -1,0 +1,43 @@
+name: Inspect 22.45 combined base
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tzlil-2245-part-*.zip'
+      - '.github/workflows/inspect-2245.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify inputs and compare
+        run: |
+          for n in 1 2 3 4; do
+            if [ ! -f "tzlil-2245-part-$n.zip" ]; then echo "::error::Missing 22.45 part $n"; exit 1; fi
+            unzip -o "tzlil-2245-part-$n.zip"
+          done
+          cat tzlil-2245.apk.part{1,2,3,4} > new.apk
+          echo '03ebcea3716ed01473e11443be2cfc07d93405211a02c7fddd6bd851863997b6  new.apk' | sha256sum -c -
+          for n in 1 2 3; do unzip -o "tzlil-part-$n.zip"; done
+          cat tzlil.apk.part{1,2,3} > old.apk
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          java -jar apktool.jar d -f old.apk -o old
+          java -jar apktool.jar d -f new.apk -o new
+          mkdir -p comparison
+          diff -u old/AndroidManifest.xml new/AndroidManifest.xml > comparison/manifest.diff || test "$?" = 1
+          diff -qr old new > comparison/changed-files.txt || test "$?" = 1
+          cp new/apktool.yml comparison/
+          find new -name LockScreenActivity.smali -o -name PlaybackService.smali -o -name TzlilApp.smali | while read -r p; do cp "$p" comparison/; done
+          cat comparison/manifest.diff
+          cat comparison/apktool.yml
+          for p in comparison/*.smali; do echo "=== $p ==="; grep -E '^\.method|^\.field|invoke-' "$p" | head -150 || true; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparison-2245
+          path: comparison/
