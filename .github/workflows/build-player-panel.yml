@@ -95,6 +95,11 @@ jobs:
           "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-Plus.apk aligned.apk
           "$BT/apksigner" verify --verbose Tzlil-Plus.apk
           unzip -tq Tzlil-Plus.apk
+          "$BT/aapt" dump badging Tzlil-Plus.apk > badging.txt
+          grep -F "package: name='com.tzlil.player.plus'" badging.txt
+          "$BT/aapt" dump xmltree Tzlil-Plus.apk AndroidManifest.xml > manifest-check.txt
+          grep -F 'com.tzlil.player.plus.reports' manifest-check.txt
+          grep -F 'com.tzlil.player.plus.androidx-startup' manifest-check.txt
           "$BT/aapt" dump badging Tzlil-Plus.apk | head -20
           "$BT/aapt" dump badging Tzlil-Plus.apk | grep -F "package: name='com.tzlil.player.plus'"
       - uses: actions/upload-artifact@v4
