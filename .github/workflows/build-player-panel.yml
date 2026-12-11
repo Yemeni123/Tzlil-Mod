@@ -28,6 +28,15 @@ jobs:
           from pathlib import Path
           import re
           base=Path('decoded')
+          listener=next(base.glob('smali*/L1/Y.smali')).read_text()
+          assert re.search(r'(?m)^\.method [^\n]*\(LL1/J;I\)V',listener), 'No verified media transition callback'
+          player=next(base.glob('smali*/S1/z.smali')).read_text()
+          for name in ['J0','n']:
+              match=re.search(r'(?ms)^\.method [^\n]* '+name+r'\(LL1/Y;\)V\n.*?^\.end method',player)
+              assert match,name
+              print(match.group())
+          print(listener)
+
           lock=next(base.glob('smali*/com/tzlil/player/ui/LockScreenActivity.smali'))
           s=lock.read_text()
           n='invoke-static {p0, p1}, Le/g;->a(Ld/l;Lh0/d;)V'
