@@ -1,0 +1,116 @@
+name: Build experimental lock-screen seek patch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-seek-test.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reconstruct original
+        run: |
+          for n in 1 2 3; do unzip -o "tzlil-part-$n.zip"; done
+          cat tzlil.apk.part1 tzlil.apk.part2 tzlil.apk.part3 > original.apk
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          java -jar apktool.jar d -f original.apk -o decoded
+      - name: Patch only custom lock screen
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('decoded/smali/com/tzlil/player/ui/LockScreenActivity.smali')
+          s = p.read_text()
+          needle = 'invoke-static {p0, p1}, Le/g;->a(Ld/l;Lh0/d;)V'
+          assert s.count(needle) == 1
+          controller = Path('decoded/smali/o3/L1.smali').read_text() if Path('decoded/smali/o3/L1.smali').exists() else next(Path('decoded').glob('smali*/o3/L1.smali')).read_text()
+          assert '.method public final z0(J)V' in controller
+          p.write_text(s.replace(needle, needle + '\n    invoke-static {p0}, Lcom/tzlil/player/ui/SeekTenPatch;->install(Landroid/app/Activity;)V'))
+          new = p.with_name('SeekTenPatch.smali')
+          assert not new.exists()
+          new.write_text('''.class public final Lcom/tzlil/player/ui/SeekTenPatch;
+          .super Ljava/lang/Object;
+          .implements Landroid/view/View$OnClickListener;
+          
+          .field private final delta:J
+          
+          .method public constructor <init>(J)V
+              .locals 0
+              invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+              iput-wide p1, p0, Lcom/tzlil/player/ui/SeekTenPatch;->delta:J
+              return-void
+          .end method
+          
+          .method public onClick(Landroid/view/View;)V
+              .locals 3
+              invoke-static {}, Lh1/m;->D()Lcom/tzlil/player/TzlilApp;
+              move-result-object v0
+              invoke-virtual {v0}, Lcom/tzlil/player/TzlilApp;->c()Lo3/L1;
+              move-result-object v0
+              iget-wide v1, p0, Lcom/tzlil/player/ui/SeekTenPatch;->delta:J
+              invoke-virtual {v0, v1, v2}, Lo3/L1;->z0(J)V
+              return-void
+          .end method
+          
+          .method public static install(Landroid/app/Activity;)V
+              .locals 7
+              new-instance v0, Landroid/widget/LinearLayout;
+              invoke-direct {v0, p0}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
+              const/4 v1, 0x0
+              invoke-virtual {v0, v1}, Landroid/view/View;->setLayoutDirection(I)V
+              invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setOrientation(I)V
+              const/16 v1, 0x11
+              invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setGravity(I)V
+              new-instance v1, Landroid/widget/Button;
+              invoke-direct {v1, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+              const-string v2, "← 10"
+              invoke-virtual {v1, v2}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
+              const-string v2, "חזרה 10 שניות"
+              invoke-virtual {v1, v2}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
+              new-instance v2, Lcom/tzlil/player/ui/SeekTenPatch;
+              const-wide/16 v3, -0x2710
+              invoke-direct {v2, v3, v4}, Lcom/tzlil/player/ui/SeekTenPatch;-><init>(J)V
+              invoke-virtual {v1, v2}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+              invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+              new-instance v1, Landroid/widget/Button;
+              invoke-direct {v1, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+              const-string v2, "10 →"
+              invoke-virtual {v1, v2}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
+              const-string v2, "קדימה 10 שניות"
+              invoke-virtual {v1, v2}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
+              new-instance v2, Lcom/tzlil/player/ui/SeekTenPatch;
+              const-wide/16 v3, 0x2710
+              invoke-direct {v2, v3, v4}, Lcom/tzlil/player/ui/SeekTenPatch;-><init>(J)V
+              invoke-virtual {v1, v2}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+              invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+              new-instance v1, Landroid/widget/FrameLayout$LayoutParams;
+              const/4 v2, -0x1
+              const/4 v3, -0x2
+              const/16 v4, 0x51
+              invoke-direct {v1, v2, v3, v4}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+              invoke-virtual {p0, v0, v1}, Landroid/app/Activity;->addContentView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+              return-void
+          .end method\n''')
+          PY
+      - name: Rebuild and sign experimental APK
+        run: |
+          java -jar apktool.jar b decoded -o unsigned.apk
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          test -x "$BT/apksigner"
+          keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Tzlil experimental build"
+          "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-seek-test.apk aligned.apk
+          "$BT/apksigner" verify --verbose Tzlil-seek-test.apk
+          unzip -tq Tzlil-seek-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tzlil-seek-test
+          path: Tzlil-seek-test.apk
+          if-no-files-found: error
