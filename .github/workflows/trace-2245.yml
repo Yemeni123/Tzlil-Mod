@@ -1,0 +1,51 @@
+name: Trace 22.45 playback integration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/trace-2245.yml'
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Inspect exact new playback API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download base-2245 --pattern '*.apk' --output new.apk
+          echo '03ebcea3716ed01473e11443be2cfc07d93405211a02c7fddd6bd851863997b6  new.apk' | sha256sum -c -
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          java -jar apktool.jar d -f new.apk -o decoded
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('decoded')
+          def read(name):
+              return next(root.glob('smali*/'+name+'.smali')).read_text()
+          s=read('H4/x2')
+          print('=== CONTROLLER ===')
+          for line in s.splitlines():
+              if line.startswith('.field'): print(line)
+          for m in re.finditer(r'(?ms)^\.method [^\n]*\n.*?^\.end method',s):
+              block=m.group()
+              if ' public ' in block.splitlines()[0]:
+                  print(block.splitlines()[0])
+                  for line in block.splitlines()[1:]:
+                      if re.search(r'invoke-|iget-|const-string',line): print(line)
+          print('=== MANIFEST ===')
+          print((root/'AndroidManifest.xml').read_text())
+          print('=== PLAYER CANDIDATES ===')
+          for p in root.glob('smali*/**/*.smali'):
+              t=p.read_text(errors='replace')
+              if 'pauseAtEndOfMediaItems' in t or 'onMediaItemTransition' in t or 'MEDIA_ITEM_TRANSITION_REASON' in t:
+                  print(p)
+                  for line in t.splitlines():
+                      if line.startswith(('.field','.method')) or 'pauseAtEndOfMediaItems' in line: print(line)
+          PY
