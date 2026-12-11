@@ -66,7 +66,13 @@ jobs:
           y=base/'apktool.yml'
           t=y.read_text()
           if re.search(r'(?m)^  renameManifestPackage:',t):
-              t=re.sub(r'(?m)^  renameManifestPackage:.*          PY
+              t=re.sub(r'(?m)^  renameManifestPackage:.*$', '  renameManifestPackage: '+new,t)
+          elif re.search(r'(?m)^packageInfo:[ \t]*$',t):
+              t=re.sub(r'(?m)^packageInfo:[ \t]*$', 'packageInfo:\n  renameManifestPackage: '+new,t)
+          else:
+              raise RuntimeError('Missing packageInfo in apktool.yml')
+          y.write_text(t)
+          PY
       - name: Compile native panel and rebuild
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
