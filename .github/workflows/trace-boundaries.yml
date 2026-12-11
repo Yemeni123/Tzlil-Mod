@@ -1,0 +1,40 @@
+name: Locate exact track-boundary and wake integration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/trace-boundaries.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          for n in 1 2 3; do unzip -o "tzlil-part-$n.zip"; done
+          cat tzlil.apk.part1 tzlil.apk.part2 tzlil.apk.part3 > original.apk
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          java -jar apktool.jar d -f original.apk -o decoded
+      - name: Trace native transition reasons and wake handling
+        run: |
+          mkdir -p trace
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for p in Path('decoded').glob('smali*/**/*.smali'):
+              s=p.read_text(errors='replace')
+              if ('pauseAtEndOfMediaItems' in s or 'onMediaItemTransition' in s or 'MEDIA_ITEM_TRANSITION_REASON' in s or 'android.intent.action.SCREEN_OFF' in s or ('android.intent.action.SCREEN_ON' in s and 'Lcom/tzlil/player/' in s) or p.name in ['z.smali','r.smali'] and p.parent.name=='S1'):
+                  print('===',p,'===')
+                  for l in s.splitlines():
+                      if re.search(r'^\.method|^\.field|pauseAtEndOfMediaItems|onMediaItemTransition|SCREEN_ON|SCREEN_OFF|LockScreenActivity',l): print(l)
+                  (Path('trace')/str(p.relative_to('decoded')).replace('/','_')).write_text(s)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boundary-trace
+          path: trace/
