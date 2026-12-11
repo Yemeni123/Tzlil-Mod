@@ -48,7 +48,116 @@ jobs:
           s=manifest.read_text()
           if 'android.permission.SYSTEM_ALERT_WINDOW' not in s:
               s=s.replace('<application','<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>\n    <application',1)
+          # Separate Android identity; retain original fully qualified Java classes.
+          old='com.tzlil.player'
+          new='com.tzlil.player.plus'
+          for suffix in ['.reports','.androidx-startup','.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION','.lock']:
+              s=s.replace(old+suffix,new+suffix)
+          s=s.replace('android:label="@string/app_name"','android:label="צליל פלוס"')
           manifest.write_text(s)
+          for p in base.glob('smali*/**/*.smali'):
+              t=p.read_text()
+              u=t
+              for suffix in ['.reports','.androidx-startup','.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION','.lock']:
+                  u=u.replace('"'+old+suffix+'"','"'+new+suffix+'"')
+              # Rewrite exact application ID constants, not Java class descriptors.
+              u=u.replace('"'+old+'"','"'+new+'"')
+              if u!=t: p.write_text(u)
+          y=base/'apktool.yml'
+          t=y.read_text()
+          if re.search(r'(?m)^  renameManifestPackage:',t):
+              t=re.sub(r'(?m)^  renameManifestPackage:.*          PY
+      - name: Compile native panel and rebuild
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          PLATFORM=$(find "$SDK/platforms" -name android.jar | sort -V | tail -1)
+          mkdir -p compiled dex
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$PLATFORM" -d compiled patch/PlayerPanel.java
+          jar cf panel.jar -C compiled .
+          "$BT/d8" --min-api 23 --lib "$PLATFORM" --output dex panel.jar
+          java -jar apktool.jar b decoded -o unsigned.apk
+          python3 - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile('unsigned.apk','a',compression=zipfile.ZIP_DEFLATED) as z:
+              ns=[int(m.group(1) or 1) for n in z.namelist() if (m:=re.fullmatch(r'classes(\d*)\.dex',n))]
+              assert ns
+              z.write('dex/classes.dex','classes%d.dex'%(max(ns)+1))
+          PY
+          "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
+          keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Tzlil expanded experimental build"
+          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-Plus.apk aligned.apk
+          "$BT/apksigner" verify --verbose Tzlil-Plus.apk
+          unzip -tq Tzlil-Plus.apk
+          "$BT/aapt" dump badging Tzlil-Plus.apk | head -20
+          "$BT/aapt" dump badging Tzlil-Plus.apk | grep -F "package: name='com.tzlil.player.plus'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tzlil-Plus
+          path: Tzlil-Plus.apk
+          if-no-files-found: error
+, '  renameManifestPackage: '+new,t)
+          elif re.search(r'(?m)^packageInfo:\s*          PY
+      - name: Compile native panel and rebuild
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          PLATFORM=$(find "$SDK/platforms" -name android.jar | sort -V | tail -1)
+          mkdir -p compiled dex
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$PLATFORM" -d compiled patch/PlayerPanel.java
+          jar cf panel.jar -C compiled .
+          "$BT/d8" --min-api 23 --lib "$PLATFORM" --output dex panel.jar
+          java -jar apktool.jar b decoded -o unsigned.apk
+          python3 - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile('unsigned.apk','a',compression=zipfile.ZIP_DEFLATED) as z:
+              ns=[int(m.group(1) or 1) for n in z.namelist() if (m:=re.fullmatch(r'classes(\d*)\.dex',n))]
+              assert ns
+              z.write('dex/classes.dex','classes%d.dex'%(max(ns)+1))
+          PY
+          "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
+          keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Tzlil expanded experimental build"
+          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-Plus.apk aligned.apk
+          "$BT/apksigner" verify --verbose Tzlil-Plus.apk
+          unzip -tq Tzlil-Plus.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tzlil-Plus
+          path: Tzlil-Plus.apk
+          if-no-files-found: error
+,t):
+              t=re.sub(r'(?m)^packageInfo:[ \t]*          PY
+      - name: Compile native panel and rebuild
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          PLATFORM=$(find "$SDK/platforms" -name android.jar | sort -V | tail -1)
+          mkdir -p compiled dex
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$PLATFORM" -d compiled patch/PlayerPanel.java
+          jar cf panel.jar -C compiled .
+          "$BT/d8" --min-api 23 --lib "$PLATFORM" --output dex panel.jar
+          java -jar apktool.jar b decoded -o unsigned.apk
+          python3 - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile('unsigned.apk','a',compression=zipfile.ZIP_DEFLATED) as z:
+              ns=[int(m.group(1) or 1) for n in z.namelist() if (m:=re.fullmatch(r'classes(\d*)\.dex',n))]
+              assert ns
+              z.write('dex/classes.dex','classes%d.dex'%(max(ns)+1))
+          PY
+          "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
+          keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Tzlil expanded experimental build"
+          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-Plus.apk aligned.apk
+          "$BT/apksigner" verify --verbose Tzlil-Plus.apk
+          unzip -tq Tzlil-Plus.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tzlil-Plus
+          path: Tzlil-Plus.apk
+          if-no-files-found: error
+, 'packageInfo:\n  renameManifestPackage: '+new,t)
+          else:
+              raise RuntimeError('Missing packageInfo in apktool.yml')
+          y.write_text(t)
           PY
       - name: Compile native panel and rebuild
         run: |
@@ -69,11 +178,11 @@ jobs:
           PY
           "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
           keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Tzlil expanded experimental build"
-          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-expanded-test.apk aligned.apk
-          "$BT/apksigner" verify --verbose Tzlil-expanded-test.apk
-          unzip -tq Tzlil-expanded-test.apk
+          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-Plus.apk aligned.apk
+          "$BT/apksigner" verify --verbose Tzlil-Plus.apk
+          unzip -tq Tzlil-Plus.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Tzlil-expanded-test
-          path: Tzlil-expanded-test.apk
+          name: Tzlil-Plus
+          path: Tzlil-Plus.apk
           if-no-files-found: error
