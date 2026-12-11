@@ -44,3 +44,5 @@ jobs:
         with:
           name: comparison-2245
           path: comparison/
+
+# Start comparison after verified base-2245 release upload.
