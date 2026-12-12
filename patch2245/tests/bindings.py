@@ -26,6 +26,10 @@ assert '->U(Z)V' in engine.split(case+'\n',1)[1].split(':pswitch_',1)[0]
 panel=Path('patch2245/PlayerPanel.java').read_text()
 controls=panel.split('static void transport')[1].split('public static void install')[0]
 assert 'LAYOUT_DIRECTION_LTR' in panel.split('LinearLayout row(')[1].split('}')[0]
-assert re.findall(r'button\(a,r,"([^"]+)",\(\)->(.*?)\)\);',controls)==[
-    ('|◀','action("m0"'),('−10','seek("D0",-10000'),('▶/Ⅱ','action("W0"'),
+assert re.findall(r'button\(a,r,"([^"]+)",\(\)->(.*?)\)\)',controls)==[
+    ('|◀','action("m0"'),('−10','seek("D0",-10000'),('▶','action("W0"'),
     ('+10','seek("D0",10000'),('▶|','action("U"')]
+
+assert '->m1()Z' in read('H4/E0').split(':pswitch_b')[1]
+assert 'ACTION_USER_PRESENT' in panel and 'isKeyguardLocked()' in panel
+assert 'requestDismissKeyguard' not in panel

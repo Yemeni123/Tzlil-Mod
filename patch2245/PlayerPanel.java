@@ -41,36 +41,135 @@ public final class PlayerPanel {
   static TextView label(Context a,String t){TextView v=new TextView(a);v.setText(t);v.setTextColor(FG);v.setGravity(Gravity.CENTER);v.setTextSize(13);return v;}
   static LinearLayout row(Context a){LinearLayout l=new LinearLayout(a);l.setOrientation(0);l.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);return l;}
   static LinearLayout col(Context a){LinearLayout l=new LinearLayout(a);l.setOrientation(1);l.setPadding(dp(a,6),dp(a,4),dp(a,6),dp(a,4));GradientDrawable d=new GradientDrawable();d.setColor(BG);d.setCornerRadius(dp(a,12));l.setBackground(d);return l;}
-  static Button button(Context a,LinearLayout r,String t,Runnable f){Button b=new Button(a);b.setText(t);b.setTextDirection(View.TEXT_DIRECTION_LTR);b.setTextSize(12);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);b.setAllCaps(false);b.setOnClickListener(v->f.run());r.addView(b,new LinearLayout.LayoutParams(0,dp(a,38),1));return b;}
-  static void transport(Context a,LinearLayout p){LinearLayout r=row(a);p.addView(r);button(a,r,"|◀",()->action("m0"));button(a,r,"−10",()->seek("D0",-10000));button(a,r,"▶/Ⅱ",()->action("W0"));button(a,r,"+10",()->seek("D0",10000));button(a,r,"▶|",()->action("U"));}
+  static final int MINT=0xff84ead1, INK=0xff10202d, TILE=0xff273b4c;
+  static GradientDrawable surface(Context a,int color,int radius){
+    GradientDrawable shape=new GradientDrawable();
+    shape.setColor(color);shape.setCornerRadius(dp(a,radius));return shape;
+  }
+  static void style(Button b,boolean active){
+    Context a=b.getContext();
+    b.setTextColor(active?INK:FG);
+    b.setBackground(new android.graphics.drawable.RippleDrawable(
+        android.content.res.ColorStateList.valueOf(0x44ffffff),
+        surface(a,active?MINT:TILE,16),null));
+  }
+  static Button button(Context a,LinearLayout r,String t,Runnable f){
+    Button b=new Button(a);
+    b.setText(t);b.setTextDirection(View.TEXT_DIRECTION_LTR);b.setTextSize(13);
+    b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);
+    b.setPadding(0,0,0,0);b.setAllCaps(false);b.setStateListAnimator(null);
+    b.setBackgroundTintList(null);style(b,false);b.setOnClickListener(v->f.run());
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(a,42),1);
+    int gap=dp(a,2);lp.setMargins(gap,gap,gap,gap);r.addView(b,lp);return b;
+  }
+  static void transport(Context a,LinearLayout p){
+    LinearLayout r=row(a);p.addView(r);
+    button(a,r,"|◀",()->action("m0")).setContentDescription("שיר קודם");
+    button(a,r,"−10",()->seek("D0",-10000)).setContentDescription("חזרה עשר שניות");
+    Button play=button(a,r,"▶",()->action("W0"));
+    button(a,r,"+10",()->seek("D0",10000)).setContentDescription("קדימה עשר שניות");
+    button(a,r,"▶|",()->action("U")).setContentDescription("שיר הבא");
+    style(play,true);play.setTextSize(18);
+    play.post(new Runnable(){public void run(){
+      if(!play.isAttachedToWindow())return;
+      try{
+        boolean on=playing();play.setText(on?"Ⅱ":"▶");play.setContentDescription(on?"השהיה":"הפעלה");
+      }catch(Exception ignored){}
+      play.postDelayed(this,650);
+    }});
+  }
+  static String status(){
+    if(deadline>0)return "נותר "+time(deadline-SystemClock.elapsedRealtime()+999);
+    return remaining==0?"":remaining==1?"עצירה בסוף השיר":"נותרו "+remaining+" שירים";
+  }
   public static void install(Activity a){
     try{
-      LinearLayout outer=col(a);LinearLayout header=row(a);outer.addView(header);
-      TextView name=label(a,"בקרת השמעה");name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);header.addView(name,new LinearLayout.LayoutParams(0,dp(a,34),3));
-      LinearLayout body=new LinearLayout(a);body.setOrientation(1);
-      button(a,header,"− / +",()->body.setVisibility(body.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
-      outer.addView(body);SeekBar bar=new SeekBar(a);bar.setMax(1000);bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);body.addView(bar);
-      TextView times=label(a,"00:00");times.setTextDirection(View.TEXT_DIRECTION_LTR);body.addView(times);transport(a,body);
-      LinearLayout options=row(a);body.addView(options);button(a,options,"תור",()->queue(a));button(a,options,"טיימר",()->timer(a));button(a,options,"צף",()->toggle(a));
+      lock=new java.lang.ref.WeakReference<>(a);
+      if(Build.VERSION.SDK_INT>=27)a.setShowWhenLocked(true);
+      FrameLayout root=new FrameLayout(a);
+      ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);
+      scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+          new int[]{0xff1c3946,0xff0c1624}));
+      root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+      LinearLayout card=col(a);card.setBackground(null);card.setGravity(Gravity.CENTER);
+      card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+      int pad=dp(a,10);card.setPadding(pad,pad,pad,pad);
+      scroll.addView(card,new FrameLayout.LayoutParams(-1,-2));
+      scroll.setOnApplyWindowInsetsListener((v,insets)->{
+        v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());
+        return insets;
+      });
+      LinearLayout top=row(a);card.addView(top);
+      TextClock clock=new TextClock(a);clock.setTextColor(MINT);clock.setTextSize(23);
+      clock.setGravity(Gravity.CENTER);top.addView(clock,new LinearLayout.LayoutParams(0,dp(a,46),1.6f));
+      Button restore=new Button(a);restore.setText("פקדים");style(restore,true);
+      FrameLayout.LayoutParams pill=new FrameLayout.LayoutParams(dp(a,88),dp(a,42),Gravity.TOP|Gravity.END);
+      pill.topMargin=dp(a,32);pill.rightMargin=pad;root.addView(restore,pill);restore.setVisibility(View.GONE);
+      button(a,top,"נגן מקורי",()->{scroll.setVisibility(View.GONE);restore.setVisibility(View.VISIBLE);});
+      restore.setOnClickListener(v->{scroll.setVisibility(View.VISIBLE);v.setVisibility(View.GONE);});
+      TextView name=label(a,"מתנגן כעת");name.setTextSize(20);name.setTypeface(null,1);
+      name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+      name.setPadding(0,pad,0,0);card.addView(name);
+      TextView artist=label(a,"");artist.setTextColor(0xffbdd4dd);artist.setSingleLine();card.addView(artist);
+      SeekBar bar=new SeekBar(a);bar.setMax(1000);bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+      bar.setThumbTintList(android.content.res.ColorStateList.valueOf(MINT));
+      bar.setProgressTintList(android.content.res.ColorStateList.valueOf(MINT));
+      card.addView(bar,-1,dp(a,40));
+      TextView times=label(a,"00:00");times.setTextDirection(View.TEXT_DIRECTION_LTR);
+      times.setPadding(0,0,0,pad);card.addView(times);
+      transport(a,card);
+      LinearLayout options=row(a);card.addView(options);
+      button(a,options,"נגן צף",()->toggle(a));
+      Button timerKey=button(a,options,"טיימר",()->timer(a));
+      button(a,options,"תור",()->queue(a));
+      TextView state=label(a,"");state.setTextColor(MINT);state.setPadding(0,pad,0,pad);
+      state.setOnClickListener(v->timer(a));card.addView(state);
+      TextView help=label(a,"פתיחה אוטומטית • נדרשת הרשאת הצגה מעל אפליקציות");
+      help.setTextColor(0xffffdca1);help.setPadding(pad,pad,pad,pad);
+      help.setOnClickListener(v->{
+        if(!Settings.canDrawOverlays(a))toggle(a);
+      });card.addView(help);
       final boolean[] dragging={false};
       bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
         public void onStartTrackingTouch(SeekBar b){dragging[0]=true;}
         public void onProgressChanged(SeekBar b,int n,boolean user){}
         public void onStopTrackingTouch(SeekBar b){try{long duration=num(c(),"A");if(duration>0)seek("E0",duration*b.getProgress()/1000);}catch(Exception ignored){}dragging[0]=false;}
       });
-      FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);a.addContentView(outer,lp);
-      Runnable refresh=new Runnable(){public void run(){if(a.isFinishing()||a.isDestroyed()||!outer.isAttachedToWindow())return;
-        try{Object player=q();name.setText(title(no(player,"J0")));long pos=num(c(),"k0"),dur=num(c(),"A");bar.setEnabled(dur>0);if(!dragging[0])bar.setProgress(dur>0?(int)Math.min(1000,1000*pos/dur):0);
-        times.setText(time(pos)+" / "+time(dur)+"   −"+time(dur-pos)+(deadline>0?"  |  טיימר "+time(deadline-SystemClock.elapsedRealtime()):remaining>0?"  |  נותרו "+remaining:""));}catch(Exception ignored){}
-        H.postDelayed(this,500);}};
-      outer.post(refresh);
+      a.addContentView(root,new FrameLayout.LayoutParams(-1,-1));
+      root.post(new Runnable(){public void run(){
+        if(a.isFinishing()||a.isDestroyed()||!root.isAttachedToWindow())return;
+        if(scroll.isShown()){
+          help.setVisibility(Build.VERSION.SDK_INT>=29&&!Settings.canDrawOverlays(a)?View.VISIBLE:View.GONE);
+          String text=status();state.setText(text);state.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
+          timerKey.setTextColor(text.isEmpty()?FG:MINT);
+          try{
+            Object item=no(q(),"J0");name.setText(title(item));
+            Object by=item==null?null:get(get(item,"d"),"b");
+            artist.setText(by==null?"":by.toString());
+            long pos=num(c(),"k0"),dur=num(c(),"A");bar.setEnabled(dur>0);
+            if(!dragging[0])bar.setProgress(dur>0?(int)Math.min(1000,1000*pos/dur):0);
+            else if(dur>0)pos=dur*bar.getProgress()/1000;
+            times.setText(time(pos)+"   /   "+time(dur)+"      −"+time(dur-pos));
+          }catch(Exception ignored){}
+        }
+        root.postDelayed(this,400);
+      }});
     }catch(Exception e){android.util.Log.w("TzlilPatch","install",e);}
   }
   static void queue(Activity a){
     ArrayList<String> rows=new ArrayList<>();
     ArrayList<Object> tracks=new ArrayList<>();
-    ArrayAdapter<String> adapter=new ArrayAdapter<>(a,android.R.layout.simple_list_item_single_choice,rows);
-    AlertDialog dialog=new AlertDialog.Builder(a).setTitle("תור השמעה")
+    ArrayAdapter<String> adapter=new ArrayAdapter<String>(a,android.R.layout.simple_list_item_single_choice,rows){
+      public View getView(int position,View recycled,ViewGroup parent){
+        CheckedTextView item=(CheckedTextView)super.getView(position,recycled,parent);
+        item.setTextColor(FG);item.setTextSize(15);item.setSingleLine();
+        item.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        item.setCheckMarkTintList(android.content.res.ColorStateList.valueOf(MINT));
+        return item;
+      }
+    };
+    AlertDialog dialog=new AlertDialog.Builder(a,android.R.style.Theme_Material_Dialog_Alert).setTitle("תור השמעה")
       .setSingleChoiceItems(adapter,-1,(d,i)->{
         try{
           Object current=call(q(),"U0",new Class[]{int.class},i);
@@ -79,6 +178,10 @@ public final class PlayerPanel {
           d.dismiss();
         }catch(Exception e){Toast.makeText(a,"התור השתנה, נסו שוב",0).show();}
       }).setNegativeButton("סגור",null).show();
+    dialog.getWindow().setBackgroundDrawable(surface(a,BG,20));
+    dialog.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setTextColor(MINT);
+    dialog.getListView().setDividerHeight(0);
     Runnable update=new Runnable(){
       boolean first=true;
       Object timeline;
@@ -107,12 +210,83 @@ public final class PlayerPanel {
   }
   static void setTimer(long seconds){removeListener();deadline=SystemClock.elapsedRealtime()+seconds*1000L;H.removeCallbacks(tick);H.post(tick);}
   static final Runnable tick=new Runnable(){public void run(){if(deadline==0)return;if(SystemClock.elapsedRealtime()>=deadline){deadline=0;try{no(q(),"f");}catch(Exception ignored){}return;}H.postDelayed(this,Math.min(1000,Math.max(1,deadline-SystemClock.elapsedRealtime())));}};
-  static void timer(Activity a){String[] choices={"15 דקות","30 דקות","60 דקות","זמן מותאם (שעות:דקות:שניות)","עצירה לאחר מספר פריטים","ביטול טיימר"};
-    new AlertDialog.Builder(a).setTitle("טיימר שינה").setItems(choices,(d,i)->{if(i<3)setTimer(new long[]{900,1800,3600}[i]);else if(i==5){removeListener();deadline=0;H.removeCallbacks(tick);}else if(i==4){countDialog(a);}else{EditText e=new EditText(a);e.setSingleLine(true);e.setHint("00:30:00");e.setInputType(android.text.InputType.TYPE_CLASS_DATETIME|android.text.InputType.TYPE_DATETIME_VARIATION_TIME);
-      new AlertDialog.Builder(a).setTitle("זמן מותאם").setView(e).setPositiveButton("הפעל",(x,y)->{try{setTimer(TimerRules.seconds(e.getText().toString()));}catch(Exception ex){Toast.makeText(a,"זמן לא תקין",0).show();}}).setNegativeButton("ביטול",null).show();}}).show();}
+  static LinearLayout line(Activity a,LinearLayout parent){
+    LinearLayout r=row(a);parent.addView(r);return r;
+  }
+  static EditText number(Activity a,LinearLayout parent,String title,int value,int length){
+    LinearLayout box=col(a);box.setBackground(null);
+    parent.addView(box,new LinearLayout.LayoutParams(0,-2,1));
+    box.addView(label(a,title));
+    EditText e=new EditText(a);e.setTextColor(FG);e.setGravity(Gravity.CENTER);
+    e.setBackground(surface(a,INK,12));e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+    e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(length)});
+    e.setText(String.format(Locale.US,length==2?"%02d":"%d",value));e.setSelectAllOnFocus(true);
+    e.setContentDescription(title);box.addView(e,-1,dp(a,44));return e;
+  }
+  static void timer(Activity a){
+    Dialog dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar);
+    Window win=dialog.getWindow();win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);
+    LinearLayout body=col(a);body.setGravity(Gravity.CENTER);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    scroll.addView(body);dialog.setContentView(scroll);
+    TextView heading=label(a,"טיימר שינה");heading.setTextSize(20);heading.setTypeface(null,1);
+    body.addView(heading);
+    TextView info=label(a,"");info.setTextColor(MINT);body.addView(info);
+    LinearLayout modes=line(a,body);
+    LinearLayout byTime=col(a),byCount=col(a);body.addView(byTime);body.addView(byCount);
+    LinearLayout presets=line(a,byTime);
+    for(int min:new int[]{15,30,60})button(a,presets,min+" דק׳",()->{setTimer(min*60L);dialog.dismiss();});
+    long left=deadline>0?Math.max(1,(deadline-SystemClock.elapsedRealtime()+999)/1000):1800;
+    LinearLayout fields=line(a,byTime);
+    EditText h=number(a,fields,"שעות",(int)(left/3600),3);
+    EditText m=number(a,fields,"דקות",(int)(left/60%60),2);
+    EditText s=number(a,fields,"שניות",(int)(left%60),2);
+    EditText count=number(a,line(a,byCount),"מספר שירים",Math.max(1,remaining),5);
+    byCount.addView(label(a,"השיר הנוכחי נכלל בספירה. דילוגים לא נספרים."));
+    TextView error=label(a,"");error.setTextColor(0xffffb3ab);body.addView(error);
+    Button songs=button(a,modes,"לפי שירים",()->{}),time=button(a,modes,"לפי זמן",()->{});
+    View.OnClickListener choose=v->{
+      boolean timed=v==time;
+      style(time,timed);style(songs,!timed);
+      byCount.setVisibility(timed?View.GONE:View.VISIBLE);
+      byTime.setVisibility(timed?View.VISIBLE:View.GONE);
+      error.setVisibility(View.GONE);
+    };
+    songs.setOnClickListener(choose);time.setOnClickListener(choose);choose.onClick(remaining>0?songs:time);
+    LinearLayout actions=line(a,body);
+    button(a,actions,"סגירה",dialog::dismiss);
+    Button apply=button(a,actions,"הפעלה",()->{
+      boolean timed=byTime.getVisibility()==View.VISIBLE;
+      try{
+        if(timed)setTimer(TimerRules.seconds(h.getText()+":"+m.getText()+":"+s.getText()));
+        else{
+          int n=Integer.parseInt(count.getText().toString());
+          if(n<1||n>10000)throw new NumberFormatException();
+          registerListener();arm(n==1);deadline=0;H.removeCallbacks(tick);remaining=n;
+        }
+        dialog.dismiss();
+      }catch(Exception ex){
+        error.setVisibility(View.VISIBLE);
+        error.setText(timed?"יש להזין זמן חיובי, עד 59 דקות ושניות":
+            ex instanceof NumberFormatException?"יש להזין בין 1 ל־10,000 שירים":"לא ניתן לחבר את הטיימר לנגן");
+      }
+    });
+    style(apply,true);
+    LinearLayout cancel=line(a,body);
+    button(a,cancel,"ביטול הטיימר הפעיל",()->{
+      removeListener();deadline=0;H.removeCallbacks(tick);dialog.dismiss();
+    }).setTextColor(0xffffb3ab);
+    dialog.show();
+    info.post(new Runnable(){public void run(){
+      if(!dialog.isShowing())return;
+      String text=status();info.setText(text.isEmpty()?"בחירת מועד לעצירת המוזיקה":text);
+      cancel.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
+      info.postDelayed(this,500);
+    }});
+  }
   static void toggle(Activity a){if(Build.VERSION.SDK_INT<26)return;if(!Settings.canDrawOverlays(a)){KeyguardManager key=(KeyguardManager)a.getSystemService(Context.KEYGUARD_SERVICE);if(key!=null&&key.isDeviceLocked()){Toast.makeText(a,"יש לפתוח את הנעילה כדי לאשר הצגה מעל אפליקציות",0).show();return;}try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+a.getPackageName())));}catch(Exception ignored){}return;}enabled=!enabled;if(enabled)show();else hide();}
   public static void attach(Service s){service=s;if(enabled)show();registerWake(s);}
-  public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
+  public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
   static void hide(){if(floating!=null&&wm!=null)try{wm.removeView(floating);}catch(Exception ignored){}floating=null;}
   static void show(){if(service==null||floating!=null||Build.VERSION.SDK_INT<26||!Settings.canDrawOverlays(service))return;
     try{Context a=service;wm=(WindowManager)a.getSystemService(Context.WINDOW_SERVICE);LinearLayout p=col(a);LinearLayout head=row(a);p.addView(head);TextView drag=label(a,"↕ נגן");head.addView(drag,new LinearLayout.LayoutParams(0,dp(a,38),2));
@@ -124,12 +298,6 @@ public final class PlayerPanel {
     }catch(Exception e){android.util.Log.w("TzlilPatch","overlay",e);}
   }
 
-  static void countDialog(Activity a){
-    EditText e=new EditText(a);e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);e.setHint("מספר פריטים");if(remaining>0)e.setText(String.valueOf(remaining));
-    new AlertDialog.Builder(a).setTitle("עצירה לאחר מספר פריטים").setView(e).setPositiveButton("הפעל",(d,w)->{
-      try{int n=Integer.parseInt(e.getText().toString());if(n<1||n>10000)throw new Exception();registerListener();arm(n==1);deadline=0;H.removeCallbacks(tick);remaining=n;}catch(Exception ex){Toast.makeText(a,"לא ניתן להפעיל את הטיימר",0).show();}
-    }).setNegativeButton("ביטול",null).show();
-  }
   // 22.45 j2.F.handleMessage case 23 dispatches U(boolean) on the playback thread.
   static boolean armed;
   static void arm(boolean enable)throws Exception{
@@ -179,16 +347,48 @@ public final class PlayerPanel {
     call(player,"h0",new Class[]{iface},listener);
     listenerPlayer=player;
   }
+  static Intent pendingLock;
+  static java.lang.ref.WeakReference<Activity> lock=new java.lang.ref.WeakReference<>(null);
+  static boolean visible(){
+    Activity a=lock.get();
+    return a!=null&&!a.isFinishing()&&!a.isDestroyed()&&a.getWindow().getDecorView().isShown();
+  }
+  public static void prepareLock(Service s,Intent intent){
+    H.removeCallbacks(openOnWake);
+    pendingLock=new Intent(intent);
+    if(!Settings.canDrawOverlays(s)||visible())return;
+    try{
+      // Use the app's own non-exported activity. Never wake or dismiss keyguard.
+      s.startActivity(new Intent(intent));
+    }catch(RuntimeException e){android.util.Log.w("TzlilPatch","screen off",e);}
+  }
+  static final Runnable openOnWake=()->{
+    Service s=service;
+    if(s==null||pendingLock==null||visible())return;
+    try{
+      KeyguardManager key=s.getSystemService(KeyguardManager.class);
+      PowerManager power=s.getSystemService(PowerManager.class);
+      if(key!=null&&key.isKeyguardLocked()&&power!=null&&power.isInteractive()
+          &&Settings.canDrawOverlays(s)&&playing()){
+        s.startActivity(new Intent(pendingLock));
+        pendingLock=null;
+      }
+    }catch(Exception e){android.util.Log.w("TzlilPatch","wake",e);}
+  };
   static void registerWake(Service s){
-    if(wake!=null)return;
+    if(wake!=null||Build.VERSION.SDK_INT<29)return;
     wake=new BroadcastReceiver(){public void onReceive(Context context,Intent intent){
-      try{if(!Intent.ACTION_SCREEN_ON.equals(intent.getAction())||!playing())return;
-        KeyguardManager k=(KeyguardManager)s.getSystemService(Context.KEYGUARD_SERVICE);
-        if(k==null||!k.isKeyguardLocked())return;
-        if(!Settings.canDrawOverlays(s))return;
-        Intent i=new Intent(s,Class.forName("com.tzlil.player.ui.LockScreenActivity"));i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);s.startActivity(i);
-      }catch(Exception ex){android.util.Log.w("TzlilPatch","wake",ex);}
+      H.removeCallbacks(openOnWake);
+      if(Intent.ACTION_SCREEN_ON.equals(intent.getAction())){
+        H.postDelayed(openOnWake,180);
+        H.postDelayed(openOnWake,650);
+      }else pendingLock=null;
     }};
-    try{if(Build.VERSION.SDK_INT>=33)s.registerReceiver(wake,new IntentFilter(Intent.ACTION_SCREEN_ON),Context.RECEIVER_NOT_EXPORTED);else s.registerReceiver(wake,new IntentFilter(Intent.ACTION_SCREEN_ON));}catch(Exception ex){wake=null;}
+    IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);
+    filter.addAction(Intent.ACTION_USER_PRESENT);
+    try{
+      if(Build.VERSION.SDK_INT>=33)s.registerReceiver(wake,filter,Context.RECEIVER_NOT_EXPORTED);
+      else s.registerReceiver(wake,filter);
+    }catch(Exception ex){wake=null;}
   }
 }

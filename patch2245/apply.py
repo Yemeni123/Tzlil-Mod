@@ -79,3 +79,8 @@ vector=icon.read_text()
 assert vector.count('</vector>')==1
 icon.write_text(vector.replace('</vector>',
     '    <path android:fillColor="#ffffc444" android:strokeColor="#ff81520b" android:strokeWidth="0.7" android:pathData="M69,64h4v5h5v4h-5v5h-4v-5h-5v-4h5z"/>\n</vector>'))
+
+# The service already checks the user's lock-screen preference and playback
+# before entering the Android 10+ notification path. Keep that fallback.
+entry=':cond_12\n    const-class v0, Landroid/app/NotificationManager;'
+patch('H4/E0',entry,':cond_12\n    invoke-static {v4, p1}, Lcom/tzlil/patch/PlayerPanel;->prepareLock(Landroid/app/Service;Landroid/content/Intent;)V\n    const-class v0, Landroid/app/NotificationManager;')
