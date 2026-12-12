@@ -41,4 +41,4 @@ jobs:
           python3 .github/scripts/verify2245.py
           cd final
           sha256sum *.apk | tee SHA256SUMS
-          gh release create plus-2245-rc2 --target "$SOURCE" --prerelease --title 'צליל פלוס 22.45 RC2' --notes-file ../.github/release-2245.md *.apk SHA256SUMS
+          gh release upload plus-2245-rc2 *.apk SHA256SUMS
