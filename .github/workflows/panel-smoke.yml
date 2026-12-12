@@ -14,6 +14,7 @@ jobs:
       - name: Boot API 31 and test standalone panel with fixture
         run: |
           set -eo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
           image='system-images;android-31;google_apis;x86_64'
           sdkmanager "$image" 'emulator' > /tmp/install.log
