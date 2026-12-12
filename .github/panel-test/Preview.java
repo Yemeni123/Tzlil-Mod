@@ -54,11 +54,12 @@ public class Preview extends android.app.Activity {
                     case 0:
                         find("שיר לדוגמה");
                         float last=-1;
-                        for(String label:new String[]{"|◀","−10","Ⅱ","+10","▶|"}){
+                        for(String label:new String[]{"♡","|◀","Ⅱ","▶|","×"}){
                             float x=find(label).getX();
                             if(x<=last)throw new AssertionError("Wrong order");
                             last=x;
                         }
+                        if(find("−10").getX()>=find("+10").getX())throw new AssertionError("Seek order");
                         find("מילים");find("תור השמעה");find("מועדפים");find("האלבום");
                         find("אפשרויות").performClick();break;
                     case 1:

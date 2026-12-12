@@ -91,7 +91,7 @@ patch('com/tzlil/player/ui/MainActivity',resume,resume+'\n    invoke-static {p0}
 
 # Both initial and singleTask deliveries use j(). Wait for the native resolver's
 # track, not merely for an arbitrary item that may already be playing.
-outside='Lcom/tzlil/patch/ExternalAudio;'
+outside='Lcom/tzlil/patch/ExternalAudio;->'
 read_uri='invoke-virtual {p1}, Landroid/content/Intent;->getData()Landroid/net/Uri;'
 patch('com/tzlil/player/ui/OpenWithActivity',read_uri,
     'invoke-static {p0, p1}, '+outside+'received(Landroid/app/Activity;Landroid/content/Intent;)V\n    '+read_uri)
