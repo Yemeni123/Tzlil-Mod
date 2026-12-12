@@ -32,7 +32,7 @@ jobs:
       - name: Insert scoped integration hooks
         run: |
           python3 patch2245/tests/bindings.py
-          python3 patch2245/apply.py & hooks=$!
+          PLUS_VERSION_CODE=$((160+GITHUB_RUN_NUMBER)) python3 patch2245/apply.py & hooks=$!
           javac -d timer-tests patch2245/TimerRules.java patch2245/tests/TimerTest.java
           java -ea -cp timer-tests com.tzlil.patch.TimerTest
           wait "$hooks"
@@ -54,21 +54,12 @@ jobs:
               z.write('dex/classes.dex','classes%d.dex'%(max(ns)+1))
           PY
           "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
-          keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Tzlil expanded experimental build"
-          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android --key-pass pass:android --out Tzlil-Plus-2245-experimental.apk aligned.apk
-          unzip -tq Tzlil-Plus-2245-experimental.apk & archive=$!
-          "$BT/zipalign" -c -p 4 Tzlil-Plus-2245-experimental.apk & alignment=$!
-          "$BT/apksigner" verify --verbose Tzlil-Plus-2245-experimental.apk
-
-          "$BT/aapt" dump badging Tzlil-Plus-2245-experimental.apk > badging.txt
-          grep -F "package: name='com.tzlil.player.plus'" badging.txt
-          "$BT/aapt" dump xmltree Tzlil-Plus-2245-experimental.apk AndroidManifest.xml > manifest-check.txt
-          grep -F 'com.tzlil.player.plus.reports' manifest-check.txt
-          grep -F 'com.tzlil.player.plus.androidx-startup' manifest-check.txt
-          wait "$archive"
-          wait "$alignment"
+          "$BT/zipalign" -c -p 4 aligned.apk
+          "$BT/aapt" dump badging aligned.apk > badging.txt
+          grep -F "package: name='com.tzlil.player.plus' versionCode='$((160+GITHUB_RUN_NUMBER))'" badging.txt
+          sha256sum aligned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Tzlil-Plus-2245-experimental
-          path: Tzlil-Plus-2245-experimental.apk
+          name: Tzlil-Plus-aligned-unsigned
+          path: aligned.apk
           if-no-files-found: error

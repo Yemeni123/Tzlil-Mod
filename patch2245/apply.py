@@ -1,5 +1,5 @@
 from pathlib import Path
-import re
+import re, os
 base=Path('decoded')
 lock=next(base.glob('smali*/com/tzlil/player/ui/LockScreenActivity.smali'))
 s=lock.read_text()
@@ -44,6 +44,11 @@ elif re.search(r'(?m)^packageInfo:[ \t]*$',t):
     t=re.sub(r'(?m)^packageInfo:[ \t]*$', 'packageInfo:\n  renameManifestPackage: '+new,t)
 else:
     raise RuntimeError('Missing packageInfo in apktool.yml')
+# Maintain Android update order without editing the original release.
+code = int(os.environ['PLUS_VERSION_CODE'])
+assert 160 < code <= 2100000000
+t, count = re.subn(r'(?m)^  versionCode: 160$', f'  versionCode: {code}', t)
+assert count == 1
 y.write_text(t)
 
 def patch(name, before, after):
