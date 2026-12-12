@@ -11,13 +11,17 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
       - name: Boot API 31 and test standalone panel with fixture
         run: |
           set -eo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
           image='system-images;android-31;google_apis;x86_64'
-          sdkmanager "$image" 'emulator' > /tmp/install.log
+          sdkmanager "$image" 'emulator' 2>&1 | tr '\r' '\n' | tail -20
           echo no | avdmanager create avd -n small -k "$image"
           "$ANDROID_HOME/emulator/emulator" -avd small -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim >/tmp/boot.log 2>&1 &
           BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
