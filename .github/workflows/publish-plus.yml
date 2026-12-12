@@ -1,44 +1,34 @@
-name: Publish verified 22.45 candidate
+name: Stage unsigned APK for offline signing
 on:
   workflow_dispatch:
+    inputs:
+      run:
+        description: Successful build-2245 run ID
+        required: true
+      tag:
+        description: Existing draft release tag
+        required: true
 permissions:
   actions: read
   contents: write
 jobs:
-  publish:
+  stage:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      SOURCE: d787ecc31cb3d48b0169a5265b9465665f70fd14
-      RUN_ID: '49040093518'
+      RUN_ID: ${{ inputs.run }}
+      TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/cache@v4
-        with:
-          path: apktool.jar
-          key: apktool-2.11.1-56d59c52
-      - name: Fetch pinned build and original
+      - name: Check source and upload to a matching draft only
         run: |
-          test "$(gh run view "$RUN_ID" --json headSha,conclusion --jq '.headSha+" "+.conclusion')" = "$SOURCE success"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16644457676/zip" > candidate.zip
-          echo 'c3a1296691b511f4867ffd1fe734f02a04fa76f6c740034ad0d098bd9f96dd83  candidate.zip' | sha256sum -c -
-          unzip candidate.zip -d final
-          gh release download base-2245 -p '*.apk' -O original.apk
-          echo '03ebcea3716ed01473e11443be2cfc07d93405211a02c7fddd6bd851863997b6  original.apk' | sha256sum -c -
-          test -s apktool.jar || curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
-          echo '56d59c524fc764263ba8d345754d8daf55b1887818b15cd3b594f555d249e2db  apktool.jar' | sha256sum -c -
-      - name: Verify and publish
-        run: |
-          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$BT/apksigner" verify --verbose --print-certs final/*.apk
-          java -jar apktool.jar d -s original.apk -o original-res
-          java -jar apktool.jar d -s final/*.apk -o final-res
-          "$BT/aapt" dump badging final/*.apk > badging.txt
-          head -1 badging.txt
-          python3 .github/scripts/verify2245.py
-          cd final
-          sha256sum *.apk | tee SHA256SUMS
-          gh release upload plus-2245-rc4 *.apk SHA256SUMS
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$TAG" =~ ^plus-2245-[a-z0-9-]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > run.json
+          jq -e '.path == ".github/workflows/build-2245.yml" and .conclusion=="success" and .head_branch=="main" and .head_repository.full_name==env.GH_REPO' run.json
+          test "$(gh release view "$TAG" --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish]|@tsv')" = "$(printf 'true\t%s' "$(jq -r .head_sha run.json)")"
+          gh run download "$RUN_ID" -n Tzlil-Plus-aligned-unsigned
+          sha256sum aligned.apk
+          mv aligned.apk aligned.bin
+          gh release upload "$TAG" aligned.bin
