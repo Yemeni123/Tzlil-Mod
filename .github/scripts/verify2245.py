@@ -8,7 +8,7 @@ with zipfile.ZipFile(apk) as z,zipfile.ZipFile('original.apk') as base:
             assert z.getinfo(n).CRC==base.getinfo(n).CRC,n
             if n.startswith('lib/'): assert z.getinfo(n).compress_type==0
     files=[z.read(n) for n in z.namelist() if n.endswith('.dex')]
-    for name in [b'Lcom/tzlil/patch/PlayerPanel;',b'Lcom/tzlil/patch/TreeGrant;',b'pausedAtEnd']:
+    for name in [b'Lcom/tzlil/patch/PlayerPanel;',b'Lcom/tzlil/patch/TreeGrant;',b'pausedAtEnd',b'prepareLock']:
         assert sum(name in f for f in files)>=2,name
 root=ET.parse('final-res/AndroidManifest.xml')
 assert "package: name='com.tzlil.player.plus'" in Path('badging.txt').read_text()
