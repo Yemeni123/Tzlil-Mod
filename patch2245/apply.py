@@ -1,0 +1,81 @@
+from pathlib import Path
+import re
+base=Path('decoded')
+lock=next(base.glob('smali*/com/tzlil/player/ui/LockScreenActivity.smali'))
+s=lock.read_text()
+n='invoke-static {p0, p1}, Le/g;->a(Ld/m;Lo0/d;)V'
+assert s.count(n)==1
+lock.write_text(s.replace(n,n+'\n    invoke-static {p0}, Lcom/tzlil/patch/PlayerPanel;->install(Landroid/app/Activity;)V'))
+svc=next(base.glob('smali*/com/tzlil/player/playback/PlaybackService.smali'))
+s=svc.read_text()
+for method,hook in [('onCreate','attach'),('onDestroy','detach')]:
+    pattern=r'(?m)^\.method [^\n]* '+method+r'\(\)V\n.*?^\.end method'
+    def insert(m):
+        block=m.group()
+        assert 'return-void' in block
+        return block.replace('    return-void','    invoke-static {p0}, Lcom/tzlil/patch/PlayerPanel;->'+hook+'(Landroid/app/Service;)V\n    return-void')
+    s,count=re.subn(pattern,insert,s,flags=re.S)
+    assert count==1,method
+svc.write_text(s)
+manifest=base/'AndroidManifest.xml'
+s=manifest.read_text()
+if 'android.permission.SYSTEM_ALERT_WINDOW' not in s:
+    s=s.replace('<application','<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>\n    <application',1)
+# Separate Android identity; retain original fully qualified Java classes.
+old='com.tzlil.player'
+new='com.tzlil.player.plus'
+for suffix in ['.reports','.androidx-startup','.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION','.lock']:
+    s=s.replace(old+suffix,new+suffix)
+s=s.replace('android:label="@string/app_name"','android:label="צליל פלוס"')
+manifest.write_text(s)
+for p in base.glob('smali*/**/*.smali'):
+    t=p.read_text()
+    u=t
+    for suffix in ['.reports','.androidx-startup','.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION','.lock']:
+        u=u.replace('"'+old+suffix+'"','"'+new+suffix+'"')
+    # Rewrite exact application ID constants, not Java class descriptors.
+    u=u.replace('"'+old+'"','"'+new+'"')
+    if u!=t: p.write_text(u)
+y=base/'apktool.yml'
+t=y.read_text()
+if re.search(r'(?m)^  renameManifestPackage:',t):
+    t=re.sub(r'(?m)^  renameManifestPackage:.*$', '  renameManifestPackage: '+new,t)
+elif re.search(r'(?m)^packageInfo:[ \t]*$',t):
+    t=re.sub(r'(?m)^packageInfo:[ \t]*$', 'packageInfo:\n  renameManifestPackage: '+new,t)
+else:
+    raise RuntimeError('Missing packageInfo in apktool.yml')
+y.write_text(t)
+
+def patch(name, before, after):
+    path=next(base.glob('smali*/'+name+'.smali'))
+    text=path.read_text()
+    assert text.count(before)==1, name
+    path.write_text(text.replace(before,after))
+
+boundary='iput-boolean v14, v11, Lj2/F;->P:Z'
+patch('j2/F',boundary,boundary+'\n    invoke-static {v11}, Lcom/tzlil/patch/PlayerPanel;->pausedAtEnd(Ljava/lang/Object;)V')
+picker='Lcom/tzlil/patch/TreeGrant;->'
+intent='Landroid/content/Intent;'
+start='const-string v0, "android.intent.action.OPEN_DOCUMENT_TREE"'
+path=next(base.glob('smali*/h/b.smali'))
+text=path.read_text()
+i=text.index(start)
+i=text.index('-><init>(Ljava/lang/String;)V',i)
+i=text.index('\n',i)
+text=text[:i]+'\n    invoke-static {p1}, '+picker+'prepare('+intent+')V'+text[i:]
+i=text.index(':pswitch_5',text.index('.method public final I('))
+j=text.index(':pswitch_6',i)
+get='invoke-virtual {p1}, '+intent+'->getData()Landroid/net/Uri;'
+assert text[i:j].count(get)==1
+path.write_text(text[:i]+text[i:j].replace(get,'invoke-static {p1}, '+picker+'result('+intent+')Landroid/net/Uri;')+text[j:])
+# Only guard writable destinations. Library scanning keeps its read-only contract.
+for name,condition in [('I4/Ag',5),('I4/b4',3),('I4/b4',4)]:
+    guard='if-eqz p1, :cond_'+str(condition)
+    patch(name,guard,guard+'\n    invoke-static {v4, p1}, '+picker+
+          'destination(Landroid/content/Context;Landroid/net/Uri;)Landroid/net/Uri;\n    move-result-object p1\n    '+guard)
+
+icon=base/'res/drawable/ic_launcher_fg.xml'
+vector=icon.read_text()
+assert vector.count('</vector>')==1
+icon.write_text(vector.replace('</vector>',
+    '    <path android:fillColor="#ffffc444" android:strokeColor="#ff81520b" android:strokeWidth="0.7" android:pathData="M69,64h4v5h5v4h-5v5h-4v-5h-5v-4h5z"/>\n</vector>'))
