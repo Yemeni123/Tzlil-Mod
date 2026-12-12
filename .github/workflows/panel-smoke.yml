@@ -20,7 +20,7 @@ jobs:
           set -eo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
-          image='system-images;android-31;google_apis;x86_64'
+          image='system-images;android-31;default;x86_64'
           sdkmanager "$image" 'emulator' 2>&1 | tr '\r' '\n' | tail -20
           echo no | avdmanager create avd -n small -k "$image"
           "$ANDROID_HOME/emulator/emulator" -avd small -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim >/tmp/boot.log 2>&1 &
