@@ -1,0 +1,31 @@
+"""Check the decoded 22.45 API before rebuilding."""
+from pathlib import Path
+import re
+
+def read(name):
+    return next(Path('decoded').glob('smali*/'+name+'.smali')).read_text()
+
+def method(name, signature):
+    block = re.search(r'(?ms)^\.method public[^\n]* '+re.escape(signature)+r'\n.*?^\.end method',read(name))
+    assert block, (name, signature)
+    return block.group()
+
+for sig in ['A()J','k0()J','E0(J)V','D0(J)V','W0()V','v0(I)V']:
+    method('H4/x2', sig)
+assert '->X0()I' in method('H4/x2','m0()V')
+assert '->V0()I' in method('H4/x2','U()V')
+assert '->p(Z)V' in method('D2/e','f()V')
+for sig in ['J0()Lc2/H;','Q0()I','U0(I)Lc2/H;','O()Z']:
+    method('D2/e',sig)
+for sig in ['Y()I','c()I','h0(Lc2/W;)V','M0(Lc2/W;)V','o0()Lc2/h0;']:
+    method('j2/z',sig)
+assert ' z(ILc2/H;)V' in read('c2/W')
+engine=method('j2/F','handleMessage(Landroid/os/Message;)Z')
+case=engine.split('.packed-switch 0x1\n')[1].splitlines()[22].strip()
+assert '->U(Z)V' in engine.split(case+'\n',1)[1].split(':pswitch_',1)[0]
+panel=Path('patch2245/PlayerPanel.java').read_text()
+controls=panel.split('static void transport')[1].split('public static void install')[0]
+assert 'LAYOUT_DIRECTION_LTR' in panel.split('LinearLayout row(')[1].split('}')[0]
+assert re.findall(r'button\(a,r,"([^"]+)",\(\)->(.*?)\)\);',controls)==[
+    ('|◀','action("m0"'),('−10','seek("D0",-10000'),('▶/Ⅱ','action("W0"'),
+    ('+10','seek("D0",10000'),('▶|','action("U"')]

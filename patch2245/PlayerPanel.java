@@ -50,7 +50,7 @@ public final class PlayerPanel {
       LinearLayout body=new LinearLayout(a);body.setOrientation(1);
       button(a,header,"− / +",()->body.setVisibility(body.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
       outer.addView(body);SeekBar bar=new SeekBar(a);bar.setMax(1000);bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);body.addView(bar);
-      TextView times=label(a,"00:00");body.addView(times);transport(a,body);
+      TextView times=label(a,"00:00");times.setTextDirection(View.TEXT_DIRECTION_LTR);body.addView(times);transport(a,body);
       LinearLayout options=row(a);body.addView(options);button(a,options,"תור",()->queue(a));button(a,options,"טיימר",()->timer(a));button(a,options,"צף",()->toggle(a));
       final boolean[] dragging={false};
       bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -105,14 +105,14 @@ public final class PlayerPanel {
     };
     update.run();
   }
-  static void setTimer(long seconds){removeListener();remaining=0;deadline=SystemClock.elapsedRealtime()+seconds*1000L;H.removeCallbacks(tick);H.post(tick);}
+  static void setTimer(long seconds){removeListener();deadline=SystemClock.elapsedRealtime()+seconds*1000L;H.removeCallbacks(tick);H.post(tick);}
   static final Runnable tick=new Runnable(){public void run(){if(deadline==0)return;if(SystemClock.elapsedRealtime()>=deadline){deadline=0;try{no(q(),"f");}catch(Exception ignored){}return;}H.postDelayed(this,Math.min(1000,Math.max(1,deadline-SystemClock.elapsedRealtime())));}};
   static void timer(Activity a){String[] choices={"15 דקות","30 דקות","60 דקות","זמן מותאם (שעות:דקות:שניות)","עצירה לאחר מספר פריטים","ביטול טיימר"};
-    new AlertDialog.Builder(a).setTitle("טיימר שינה").setItems(choices,(d,i)->{if(i<3)setTimer(new long[]{900,1800,3600}[i]);else if(i==5){removeListener();remaining=0;deadline=0;H.removeCallbacks(tick);}else if(i==4){countDialog(a);}else{EditText e=new EditText(a);e.setSingleLine(true);e.setHint("00:30:00");e.setInputType(android.text.InputType.TYPE_CLASS_DATETIME|android.text.InputType.TYPE_DATETIME_VARIATION_TIME);
-      new AlertDialog.Builder(a).setTitle("זמן מותאם").setView(e).setPositiveButton("הפעל",(x,y)->{try{String[] v=e.getText().toString().split(":",-1);if(v.length!=3)throw new Exception();long h=Long.parseLong(v[0]),m=Long.parseLong(v[1]),s=Long.parseLong(v[2]);if(h<0||h>999||m<0||m>59||s<0||s>59||h+m+s==0)throw new Exception();setTimer(h*3600+m*60+s);}catch(Exception ex){Toast.makeText(a,"זמן לא תקין",0).show();}}).setNegativeButton("ביטול",null).show();}}).show();}
-  static void toggle(Activity a){if(Build.VERSION.SDK_INT<26)return;if(!Settings.canDrawOverlays(a)){try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+a.getPackageName())));}catch(Exception ignored){}return;}enabled=!enabled;if(enabled)show();else hide();}
+    new AlertDialog.Builder(a).setTitle("טיימר שינה").setItems(choices,(d,i)->{if(i<3)setTimer(new long[]{900,1800,3600}[i]);else if(i==5){removeListener();deadline=0;H.removeCallbacks(tick);}else if(i==4){countDialog(a);}else{EditText e=new EditText(a);e.setSingleLine(true);e.setHint("00:30:00");e.setInputType(android.text.InputType.TYPE_CLASS_DATETIME|android.text.InputType.TYPE_DATETIME_VARIATION_TIME);
+      new AlertDialog.Builder(a).setTitle("זמן מותאם").setView(e).setPositiveButton("הפעל",(x,y)->{try{setTimer(TimerRules.seconds(e.getText().toString()));}catch(Exception ex){Toast.makeText(a,"זמן לא תקין",0).show();}}).setNegativeButton("ביטול",null).show();}}).show();}
+  static void toggle(Activity a){if(Build.VERSION.SDK_INT<26)return;if(!Settings.canDrawOverlays(a)){KeyguardManager key=(KeyguardManager)a.getSystemService(Context.KEYGUARD_SERVICE);if(key!=null&&key.isDeviceLocked()){Toast.makeText(a,"יש לפתוח את הנעילה כדי לאשר הצגה מעל אפליקציות",0).show();return;}try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+a.getPackageName())));}catch(Exception ignored){}return;}enabled=!enabled;if(enabled)show();else hide();}
   public static void attach(Service s){service=s;if(enabled)show();registerWake(s);}
-  public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;removeListener();service=null;remaining=0;deadline=0;H.removeCallbacks(tick);}}
+  public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
   static void hide(){if(floating!=null&&wm!=null)try{wm.removeView(floating);}catch(Exception ignored){}floating=null;}
   static void show(){if(service==null||floating!=null||Build.VERSION.SDK_INT<26||!Settings.canDrawOverlays(service))return;
     try{Context a=service;wm=(WindowManager)a.getSystemService(Context.WINDOW_SERVICE);LinearLayout p=col(a);LinearLayout head=row(a);p.addView(head);TextView drag=label(a,"↕ נגן");head.addView(drag,new LinearLayout.LayoutParams(0,dp(a,38),2));
@@ -169,7 +169,8 @@ public final class PlayerPanel {
         if(m.getName().equals("z")){
           int reason=(Integer)args[0];
           // REPEAT and AUTO only. SEEK and PLAYLIST_CHANGED never consume a track.
-          if((reason==0||reason==1)&&remaining>1&&--remaining==1)arm(true);
+          remaining=TimerRules.transition(remaining,reason);
+          if(remaining==1)arm(true);
         }
         if(num(player,"c")==4)H.post(()->{if(listener==proxy)removeListener();});
       }catch(Exception e){android.util.Log.w("TzlilPatch","timer",e);H.post(()->{if(listener==proxy)removeListener();});}

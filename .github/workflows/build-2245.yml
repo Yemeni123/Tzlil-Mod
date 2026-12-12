@@ -31,7 +31,11 @@ jobs:
           java -jar apktool.jar d -f original.apk -o decoded
       - name: Insert scoped integration hooks
         run: |
-          python3 patch2245/apply.py
+          python3 patch2245/tests/bindings.py
+          python3 patch2245/apply.py & hooks=$!
+          javac -d timer-tests patch2245/TimerRules.java patch2245/tests/TimerTest.java
+          java -ea -cp timer-tests com.tzlil.patch.TimerTest
+          wait "$hooks"
       - name: Compile native panel and rebuild
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"

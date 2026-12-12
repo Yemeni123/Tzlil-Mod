@@ -69,7 +69,7 @@ get='invoke-virtual {p1}, '+intent+'->getData()Landroid/net/Uri;'
 assert text[i:j].count(get)==1
 path.write_text(text[:i]+text[i:j].replace(get,'invoke-static {p1}, '+picker+'result('+intent+')Landroid/net/Uri;')+text[j:])
 # Only guard writable destinations. Library scanning keeps its read-only contract.
-for name,condition in [('I4/Ag',5),('I4/b4',3),('I4/b4',4)]:
+for name,condition in [('I4/Ag',5),('I4/b4',4)]:
     guard='if-eqz p1, :cond_'+str(condition)
     patch(name,guard,guard+'\n    invoke-static {v4, p1}, '+picker+
           'destination(Landroid/content/Context;Landroid/net/Uri;)Landroid/net/Uri;\n    move-result-object p1\n    '+guard)
