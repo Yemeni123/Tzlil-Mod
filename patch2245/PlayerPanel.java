@@ -14,8 +14,8 @@ import java.util.*;
 
 public final class PlayerPanel {
   static final Handler H=new Handler(Looper.getMainLooper());
-  static Service service; static WindowManager wm; static View floating;
-  static boolean enabled=false, minimized=false; static long deadline=0; static int remaining=0; static Object listener, listenerPlayer; static BroadcastReceiver wake;
+  static Service service;
+  static long deadline=0; static int remaining=0; static Object listener, listenerPlayer; static BroadcastReceiver wake;
   static final int BG=0xff182435, FG=0xfff4f7fb;
   static Object call(Object o,String n,Class<?>[] types,Object... args) throws Exception {
     Method m=o instanceof Class ? ((Class<?>)o).getMethod(n,types):o.getClass().getMethod(n,types);
@@ -139,6 +139,7 @@ public final class PlayerPanel {
       root.post(new Runnable(){public void run(){
         if(a.isFinishing()||a.isDestroyed()||!root.isAttachedToWindow())return;
         if(scroll.isShown()){
+          if(a.hasWindowFocus())permissionReturn(a);
           help.setVisibility(Build.VERSION.SDK_INT>=29&&!Settings.canDrawOverlays(a)?View.VISIBLE:View.GONE);
           String text=status();state.setText(text);state.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
           timerKey.setTextColor(text.isEmpty()?FG:MINT);
@@ -284,20 +285,86 @@ public final class PlayerPanel {
       info.postDelayed(this,500);
     }});
   }
-  static void toggle(Activity a){if(Build.VERSION.SDK_INT<26)return;if(!Settings.canDrawOverlays(a)){KeyguardManager key=(KeyguardManager)a.getSystemService(Context.KEYGUARD_SERVICE);if(key!=null&&key.isDeviceLocked()){Toast.makeText(a,"יש לפתוח את הנעילה כדי לאשר הצגה מעל אפליקציות",0).show();return;}try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+a.getPackageName())));}catch(Exception ignored){}return;}enabled=!enabled;if(enabled)show();else hide();}
-  public static void attach(Service s){service=s;if(enabled)show();registerWake(s);}
-  public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
-  static void hide(){if(floating!=null&&wm!=null)try{wm.removeView(floating);}catch(Exception ignored){}floating=null;}
-  static void show(){if(service==null||floating!=null||Build.VERSION.SDK_INT<26||!Settings.canDrawOverlays(service))return;
-    try{Context a=service;wm=(WindowManager)a.getSystemService(Context.WINDOW_SERVICE);LinearLayout p=col(a);LinearLayout head=row(a);p.addView(head);TextView drag=label(a,"↕ נגן");head.addView(drag,new LinearLayout.LayoutParams(0,dp(a,38),2));
-      LinearLayout body=new LinearLayout(a);body.setOrientation(1);transport(a,body);p.addView(body);body.setVisibility(minimized?View.GONE:View.VISIBLE);
-      button(a,head,"−",()->{minimized=!minimized;body.setVisibility(minimized?View.GONE:View.VISIBLE);});button(a,head,"×",()->{enabled=false;hide();});
-      WindowManager.LayoutParams w=new WindowManager.LayoutParams(dp(a,230),-2,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);w.gravity=Gravity.TOP|Gravity.LEFT;w.x=0;w.y=dp(a,80);
-      drag.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;public boolean onTouch(View v,android.view.MotionEvent e){if(e.getAction()==0){x=e.getRawX();y=e.getRawY();ox=w.x;oy=w.y;return true;}if(e.getAction()==2){android.util.DisplayMetrics dm=a.getResources().getDisplayMetrics();w.x=Math.max(0,Math.min(dm.widthPixels-p.getWidth(),ox+(int)(e.getRawX()-x)));w.y=Math.max(0,Math.min(dm.heightPixels-p.getHeight(),oy+(int)(e.getRawY()-y)));try{wm.updateViewLayout(p,w);}catch(Exception ignored){}return true;}return true;}});
-      wm.addView(p,w);floating=p;
-    }catch(Exception e){android.util.Log.w("TzlilPatch","overlay",e);}
+  static FloatingPlayer overlay;
+  static boolean awaitingPermission;
+  static void toggle(Activity a){
+    if(overlay!=null){hide();return;}
+    if(!Settings.canDrawOverlays(a)){
+      KeyguardManager key=a.getSystemService(KeyguardManager.class);
+      if(key!=null&&key.isDeviceLocked()){
+        Toast.makeText(a,"פתחו את הנעילה ולחצו על נגן צף בצליל פלוס",Toast.LENGTH_LONG).show();
+        return;
+      }
+      new AlertDialog.Builder(a).setTitle("נגן צף")
+        .setMessage("כדי להציג את הנגן מעל אפליקציות אחרות, בחרו בצליל פלוס ואשרו את ההרשאה. חזרו לכאן לפתיחת הנגן.")
+        .setNegativeButton("ביטול",null).setPositiveButton("להגדרות",(d,i)->{
+          awaitingPermission=true;
+          try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+a.getPackageName())));}
+          catch(Exception e){
+            try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));}
+            catch(Exception ex){awaitingPermission=false;Toast.makeText(a,"הגדרות ההרשאה אינן זמינות",1).show();}
+          }
+        }).show();
+      return;
+    }
+    if(service==null){Toast.makeText(a,"הפעילו שיר תחילה",0).show();return;}
+    try{
+      FloatingPlayer player=new FloatingPlayer(service);
+      player.show();
+      overlay=player;
+    }catch(RuntimeException e){
+      android.util.Log.w("TzlilPatch","overlay",e);
+      Toast.makeText(a,"לא ניתן להציג את הנגן הצף. בדקו את ההרשאה",1).show();
+    }
   }
-
+  static void permissionReturn(Activity a){
+    if(!awaitingPermission)return;
+    awaitingPermission=false;
+    if(Settings.canDrawOverlays(a)&&overlay==null)toggle(a);
+  }
+  public static void mainResumed(Activity a){
+    permissionReturn(a);
+    ViewGroup decor=a.getWindow().getDecorView().findViewById(android.R.id.content);
+    if(decor==null||decor.findViewWithTag("tzlil-overlay-launch")!=null)return;
+    TextView chip=label(a,"♫  נגן צף");
+    chip.setTag("tzlil-overlay-launch");chip.setTextColor(INK);chip.setTypeface(null,1);
+    chip.setBackground(surface(a,MINT,20));chip.setElevation(dp(a,5));chip.setVisibility(View.GONE);
+    FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(a,84),dp(a,40),Gravity.RIGHT|Gravity.TOP);
+    lp.rightMargin=dp(a,8);lp.topMargin=dp(a,94);a.addContentView(chip,lp);
+    chip.setOnClickListener(v->toggle(a));
+    chip.setOnTouchListener(new View.OnTouchListener(){
+      float x,y,left,top;boolean moved;
+      public boolean onTouch(View v,MotionEvent ev){
+        if(ev.getActionMasked()==MotionEvent.ACTION_DOWN){
+          x=ev.getRawX();y=ev.getRawY();left=v.getX();top=v.getY();moved=false;return true;
+        }
+        float dx=ev.getRawX()-x,dy=ev.getRawY()-y;
+        if(ev.getActionMasked()==MotionEvent.ACTION_MOVE){
+          moved|=Math.hypot(dx,dy)>ViewConfiguration.get(a).getScaledTouchSlop();
+          if(moved){
+            v.setX(Math.max(0,Math.min(decor.getWidth()-v.getWidth(),left+dx)));
+            v.setY(Math.max(dp(a,28),Math.min(decor.getHeight()-v.getHeight()-dp(a,44),top+dy)));
+          }
+        }else if(ev.getActionMasked()==MotionEvent.ACTION_UP&&!moved)v.performClick();
+        return true;
+      }
+    });
+    chip.post(new Runnable(){public void run(){
+      if(a.isDestroyed()||a.isFinishing()||!chip.isAttachedToWindow())return;
+      if(decor.isShown()){
+        boolean available=false;
+        try{available=service!=null&&overlay==null&&no(q(),"J0")!=null;}catch(Exception ignored){}
+        chip.setVisibility(available?View.VISIBLE:View.GONE);
+      }
+      chip.postDelayed(this,750);
+    }});
+  }
+  public static void attach(Service s){service=s;registerWake(s);}
+  public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
+  static void hide(){
+    FloatingPlayer old=overlay;overlay=null;
+    if(old!=null)old.close();
+  }
   // 22.45 j2.F.handleMessage case 23 dispatches U(boolean) on the playback thread.
   static boolean armed;
   static void arm(boolean enable)throws Exception{

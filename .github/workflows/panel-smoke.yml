@@ -47,6 +47,7 @@ jobs:
           adb shell wm density 240
           adb shell input keyevent 82
           adb install test.apk
+          adb shell appops set com.tzlil.patch SYSTEM_ALERT_WINDOW allow
           adb shell am start -W -n com.tzlil.patch/.Preview
           python3 .github/panel-test/check.py || { adb logcat -d -s AndroidRuntime:E TzlilPatch:W; exit 1; }
       - uses: actions/upload-artifact@v4

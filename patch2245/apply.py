@@ -84,3 +84,7 @@ icon.write_text(vector.replace('</vector>',
 # before entering the Android 10+ notification path. Keep that fallback.
 entry=':cond_12\n    const-class v0, Landroid/app/NotificationManager;'
 patch('H4/E0',entry,':cond_12\n    invoke-static {v4, p1}, Lcom/tzlil/patch/PlayerPanel;->prepareLock(Landroid/app/Service;Landroid/content/Intent;)V\n    const-class v0, Landroid/app/NotificationManager;')
+
+# Native overlay entry point, independent of the lock-screen preference.
+resume='invoke-super {p0}, Landroid/app/Activity;->onResume()V'
+patch('com/tzlil/player/ui/MainActivity',resume,resume+'\n    invoke-static {p0}, Lcom/tzlil/patch/PlayerPanel;->mainResumed(Landroid/app/Activity;)V')
