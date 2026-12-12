@@ -39,7 +39,7 @@ jobs:
           echo "$DIGEST  signed.apk" | sha256sum -c -
           BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           "$BT/apksigner" verify --verbose --print-certs signed.apk > signer.txt
-          grep -Fx "Signer #1 certificate SHA-256 digest: $(cat patch2245/signer.sha256)" signer.txt
+          test "$(sed -n 's/.*certificate SHA-256 digest: //p' signer.txt | sort -u)" = "$(cat patch2245/signer.sha256)"
           "$BT/zipalign" -c -p 4 signed.apk
           "$BT/aapt" dump badging signed.apk > badging.txt
           grep -F "package: name='com.tzlil.player.plus' versionCode='$CODE'" badging.txt

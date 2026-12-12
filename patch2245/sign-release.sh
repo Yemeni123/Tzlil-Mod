@@ -16,6 +16,6 @@ code=$(sed -n "s/^package: name='com.tzlil.player.plus' versionCode='\\([0-9]*\\
 "$BT/zipalign" -c -p 4 "$src"
 "$BT/apksigner" sign --ks "$SIGN_DIR/plus.p12" --ks-key-alias plus --ks-pass "file:$SIGN_DIR/pass" --v4-signing-enabled false --out "$dest" "$src"
 report=$("$BT/apksigner" verify --verbose --print-certs "$dest")
-grep -Fx "Signer #1 certificate SHA-256 digest: $expected" <<< "$report"
+test "$(sed -n 's/.*certificate SHA-256 digest: //p' <<< "$report" | sort -u)" = "$expected"
 "$BT/zipalign" -c -p 4 "$dest"
 echo "Signed com.tzlil.player.plus versionCode=$code"
