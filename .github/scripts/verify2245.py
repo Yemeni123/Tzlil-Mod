@@ -11,7 +11,7 @@ with zipfile.ZipFile(apk) as z,zipfile.ZipFile('original.apk') as base:
     for name in [b'Lcom/tzlil/patch/PlayerPanel;',b'Lcom/tzlil/patch/TreeGrant;',b'pausedAtEnd']:
         assert sum(name in f for f in files)>=2,name
 root=ET.parse('final-res/AndroidManifest.xml')
-assert root.getroot().get('package')=='com.tzlil.player.plus'
+assert "package: name='com.tzlil.player.plus'" in Path('badging.txt').read_text()
 authorities={p.get('{http://schemas.android.com/apk/res/android}authorities') for p in root.findall('.//provider')}
 assert authorities=={'com.tzlil.player.plus.reports','com.tzlil.player.plus.androidx-startup'}
 assert 'versionName: 22.45' in Path('final-res/apktool.yml').read_text()

@@ -36,6 +36,8 @@ jobs:
           "$BT/apksigner" verify --verbose --print-certs final/*.apk
           java -jar apktool.jar d -s original.apk -o original-res
           java -jar apktool.jar d -s final/*.apk -o final-res
+          "$BT/aapt" dump badging final/*.apk > badging.txt
+          head -1 badging.txt
           python3 .github/scripts/verify2245.py
           cd final
           sha256sum *.apk | tee SHA256SUMS
