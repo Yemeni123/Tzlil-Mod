@@ -1,0 +1,43 @@
+name: Compact panel emulator test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/panel-test/**', '.github/workflows/panel-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot API 31 and test standalone panel with fixture
+        run: |
+          set -eo pipefail
+          sudo chmod 666 /dev/kvm
+          image='system-images;android-31;google_apis;x86_64'
+          sdkmanager "$image" 'emulator' > /tmp/install.log
+          echo no | avdmanager create avd -n small -k "$image"
+          "$ANDROID_HOME/emulator/emulator" -avd small -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim >/tmp/boot.log 2>&1 &
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          PLATFORM=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          mkdir compiled
+          javac -source 8 -target 8 -classpath "$PLATFORM" -d compiled patch2245/*.java .github/panel-test/*.java
+          jar cf panel.jar -C compiled .
+          "$BT/d8" --min-api 26 --lib "$PLATFORM" panel.jar
+          "$BT/aapt2" link -I "$PLATFORM" --manifest .github/panel-test/AndroidManifest.xml -o test.apk
+          zip test.apk classes.dex
+          keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -dname 'CN=fixture'
+          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android test.apk
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail /tmp/boot.log; exit 1; }
+          adb shell wm size 480x854
+          adb shell wm density 240
+          adb shell input keyevent 82
+          adb install test.apk
+          adb shell am start -W -n com.tzlil.patch/.Preview
+          python3 .github/panel-test/check.py || { adb logcat -d -s AndroidRuntime:E TzlilPatch:W; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panel-screens
+          path: '*.png'
