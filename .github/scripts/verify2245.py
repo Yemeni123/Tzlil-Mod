@@ -1,0 +1,22 @@
+from pathlib import Path
+import zipfile,xml.etree.ElementTree as ET
+apk=next(Path('final').glob('*.apk'))
+with zipfile.ZipFile(apk) as z,zipfile.ZipFile('original.apk') as base:
+    assert not z.testzip()
+    for n in base.namelist():
+        if n.startswith(('lib/','assets/')):
+            assert z.getinfo(n).CRC==base.getinfo(n).CRC,n
+            if n.startswith('lib/'): assert z.getinfo(n).compress_type==0
+    files=[z.read(n) for n in z.namelist() if n.endswith('.dex')]
+    for name in [b'Lcom/tzlil/patch/PlayerPanel;',b'Lcom/tzlil/patch/TreeGrant;',b'pausedAtEnd']:
+        assert sum(name in f for f in files)>=2,name
+root=ET.parse('final-res/AndroidManifest.xml')
+assert root.getroot().get('package')=='com.tzlil.player.plus'
+authorities={p.get('{http://schemas.android.com/apk/res/android}authorities') for p in root.findall('.//provider')}
+assert authorities=={'com.tzlil.player.plus.reports','com.tzlil.player.plus.androidx-startup'}
+assert 'versionName: 22.45' in Path('final-res/apktool.yml').read_text()
+def paths(which):
+    return [p.attrib for p in ET.parse(which+'-res/res/drawable/ic_launcher_fg.xml').findall('path')]
+assert paths('original')==paths('final')[:-1]
+assert 'ffffc444' in str(paths('final')[-1])
+print('Verified archive, native libraries, assets, hooks, version, providers and icon')
