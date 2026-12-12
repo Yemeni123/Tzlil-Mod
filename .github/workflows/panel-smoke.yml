@@ -22,8 +22,15 @@ jobs:
           sudo chmod 666 /dev/kvm
           image='system-images;android-31;default;x86_64'
           sdkmanager "$image" 'emulator' 2>&1 | tr '\r' '\n' | tail -20
-          echo no | avdmanager create avd -n small -k "$image"
-          "$ANDROID_HOME/emulator/emulator" -avd small -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim >/tmp/boot.log 2>&1 &
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --device pixel -n small -k "$image"
+          if ! test -f "$ANDROID_AVD_HOME/small.ini"; then
+            export ANDROID_AVD_HOME="$(dirname "$(find "$HOME" "$RUNNER_TEMP" -name small.ini -print -quit)")"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x small
+          "$ANDROID_HOME/emulator/emulator" -avd small -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim >/tmp/boot.log 2>&1 &
+          pid=$!
           BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           PLATFORM=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
           mkdir compiled
@@ -34,7 +41,8 @@ jobs:
           zip test.apk classes.dex
           keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -dname 'CN=fixture'
           "$BT/apksigner" sign --ks test.jks --ks-pass pass:android test.apk
-          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail /tmp/boot.log; exit 1; }
+          kill -0 "$pid" || { tail /tmp/boot.log; exit 1; }
+          timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail /tmp/boot.log; exit 1; }
           adb shell wm size 480x854
           adb shell wm density 240
           adb shell input keyevent 82
