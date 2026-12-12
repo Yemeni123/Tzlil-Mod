@@ -40,8 +40,15 @@ public class Preview extends android.app.Activity {
         }
         return null;
     }
+    void deliver(String type){
+        android.net.Uri u=android.net.Uri.parse(T3.e.song.o);
+        android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_VIEW);
+        intent.setDataAndType(u,type);
+        ExternalAudio.received(this,intent);
+        ExternalAudio.resolved(this,u,T3.e.song);
+    }
     void check(int step){
-        getWindow().getDecorView().postDelayed(()->{
+        PlayerPanel.H.postDelayed(()->{
             try {
                 switch(step){
                     case 0:
@@ -52,30 +59,31 @@ public class Preview extends android.app.Activity {
                             if(x<=last)throw new AssertionError("Wrong order");
                             last=x;
                         }
-                        find("טיימר").performClick();break;
+                        find("מילים");find("תור השמעה");find("מועדפים");find("האלבום");
+                        find("אפשרויות").performClick();break;
                     case 1:
+                        find("טיימר").performClick();break;
+                    case 2:
                         find("שעות");find("דקות");find("שניות");find("הפעלה");
                         find("לפי שירים").performClick();break;
-                    case 2:
-                        find("מספר שירים");find("לפי זמן").performClick();break;
                     case 3:
-                        find("15 דק").performClick();break;
+                        find("מספר שירים");find("לפי זמן").performClick();break;
                     case 4:
-                        find("נותר ");
-                        PlayerPanel.mainResumed(this);break;
+                        find("15 דק").performClick();break;
                     case 5:
-                        find("♫  נגן צף").performClick();break;
+                        find("⋯   נותר");
+                        PlayerPanel.mainResumed(this);
+                        if(PlayerPanel.overlay!=null)throw new AssertionError("Internal overlay");
+                        deliver("text/plain");break;
                     case 6:
-                        find("פתיחה באפליקציה");find("01:35");find("03:45");
-                        find("מזעור הנגן").performClick();break;
+                        if(PlayerPanel.overlay!=null)throw new AssertionError("Non-audio overlay");
+                        deliver("audio/mpeg");break;
                     case 7:
-                        find("הרחבת הנגן הצף").performClick();break;
+                        find("פתיחה באפליקציה");find("03:45");
+                        find("מזעור הנגן").performClick();break;
                     case 8:
-                        find("סגירת הנגן הצף").performClick();break;
+                        find("הרחבת הנגן הצף").performClick();break;
                     case 9:
-                        if(PlayerPanel.overlay!=null)throw new AssertionError("Close failed");
-                        find("♫  נגן צף").performClick();break;
-                    case 10:
                         find("פתיחה באפליקציה").performClick();break;
                     default:
                         if(PlayerPanel.overlay!=null||!returned)throw new AssertionError("Return failed");

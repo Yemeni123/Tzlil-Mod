@@ -85,6 +85,43 @@ icon.write_text(vector.replace('</vector>',
 entry=':cond_12\n    const-class v0, Landroid/app/NotificationManager;'
 patch('H4/E0',entry,':cond_12\n    invoke-static {v4, p1}, Lcom/tzlil/patch/PlayerPanel;->prepareLock(Landroid/app/Service;Landroid/content/Intent;)V\n    const-class v0, Landroid/app/NotificationManager;')
 
-# Native overlay entry point, independent of the lock-screen preference.
+# Returning to the library ends external floating mode.
 resume='invoke-super {p0}, Landroid/app/Activity;->onResume()V'
 patch('com/tzlil/player/ui/MainActivity',resume,resume+'\n    invoke-static {p0}, Lcom/tzlil/patch/PlayerPanel;->mainResumed(Landroid/app/Activity;)V')
+
+# Both initial and singleTask deliveries use j(). Wait for the native resolver's
+# track, not merely for an arbitrary item that may already be playing.
+outside='Lcom/tzlil/patch/ExternalAudio;'
+read_uri='invoke-virtual {p1}, Landroid/content/Intent;->getData()Landroid/net/Uri;'
+patch('com/tzlil/player/ui/OpenWithActivity',read_uri,
+    'invoke-static {p0, p1}, '+outside+'received(Landroid/app/Activity;Landroid/content/Intent;)V\n    '+read_uri)
+created='invoke-direct {v1, v0, p1, v2}, LH4/N1;-><init>(LH4/x2;LF4/j3;LP4/d;)V'
+patch('I4/jc',created,created+'''
+    iget-object v2, p0, LI4/jc;->r:Lcom/tzlil/player/ui/OpenWithActivity;
+    iget-object v3, p0, LI4/jc;->s:Landroid/net/Uri;
+    invoke-static {v2, v3, p1}, Lcom/tzlil/patch/ExternalAudio;->resolved(Landroid/app/Activity;Landroid/net/Uri;Ljava/lang/Object;)V
+    const/4 v2, 0x0''')
+
+# Match the original tzlil.FAV session command and controller coroutine.
+assert 'LH4/t2;-><init>(LH4/x2;LF4/j3;LP4/d;)V' in next(base.glob('smali*/g3/y0.smali')).read_text()
+svc.write_text(svc.read_text()+'''
+.method public plusFavorite()V
+    .locals 5
+    invoke-virtual {p0}, Lcom/tzlil/player/playback/PlaybackService;->h()LH4/x2;
+    move-result-object v0
+    iget-object v1, v0, LH4/x2;->u:Lm5/J;
+    invoke-virtual {v1}, Lm5/J;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, LH4/z2;
+    iget-object v1, v1, LH4/z2;->a:LF4/j3;
+    if-eqz v1, :done
+    new-instance v2, LH4/t2;
+    const/4 v3, 0x0
+    invoke-direct {v2, v0, v1, v3}, LH4/t2;-><init>(LH4/x2;LF4/j3;LP4/d;)V
+    iget-object v0, v0, LH4/x2;->f:Lp5/c;
+    const/4 v4, 0x3
+    invoke-static {v0, v3, v3, v2, v4}, Lj5/A;->t(Lj5/y;LP4/g;Lj5/z;LY4/e;I)Lj5/q0;
+    :done
+    return-void
+.end method
+''')

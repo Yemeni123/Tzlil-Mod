@@ -86,77 +86,10 @@ public final class PlayerPanel {
     try{
       lock=new java.lang.ref.WeakReference<>(a);
       if(Build.VERSION.SDK_INT>=27)a.setShowWhenLocked(true);
-      FrameLayout root=new FrameLayout(a);
-      ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);
-      scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-          new int[]{0xff1c3946,0xff0c1624}));
-      root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
-      LinearLayout card=col(a);card.setBackground(null);card.setGravity(Gravity.CENTER);
-      card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-      int pad=dp(a,10);card.setPadding(pad,pad,pad,pad);
-      scroll.addView(card,new FrameLayout.LayoutParams(-1,-2));
-      scroll.setOnApplyWindowInsetsListener((v,insets)->{
-        v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());
-        return insets;
-      });
-      LinearLayout top=row(a);card.addView(top);
-      TextClock clock=new TextClock(a);clock.setTextColor(MINT);clock.setTextSize(23);
-      clock.setGravity(Gravity.CENTER);top.addView(clock,new LinearLayout.LayoutParams(0,dp(a,46),1.6f));
-      Button restore=new Button(a);restore.setText("פקדים");style(restore,true);
-      FrameLayout.LayoutParams pill=new FrameLayout.LayoutParams(dp(a,88),dp(a,42),Gravity.TOP|Gravity.END);
-      pill.topMargin=dp(a,32);pill.rightMargin=pad;root.addView(restore,pill);restore.setVisibility(View.GONE);
-      button(a,top,"נגן מקורי",()->{scroll.setVisibility(View.GONE);restore.setVisibility(View.VISIBLE);});
-      restore.setOnClickListener(v->{scroll.setVisibility(View.VISIBLE);v.setVisibility(View.GONE);});
-      TextView name=label(a,"מתנגן כעת");name.setTextSize(20);name.setTypeface(null,1);
-      name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-      name.setPadding(0,pad,0,0);card.addView(name);
-      TextView artist=label(a,"");artist.setTextColor(0xffbdd4dd);artist.setSingleLine();card.addView(artist);
-      SeekBar bar=new SeekBar(a);bar.setMax(1000);bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-      bar.setThumbTintList(android.content.res.ColorStateList.valueOf(MINT));
-      bar.setProgressTintList(android.content.res.ColorStateList.valueOf(MINT));
-      card.addView(bar,-1,dp(a,40));
-      TextView times=label(a,"00:00");times.setTextDirection(View.TEXT_DIRECTION_LTR);
-      times.setPadding(0,0,0,pad);card.addView(times);
-      transport(a,card);
-      LinearLayout options=row(a);card.addView(options);
-      button(a,options,"נגן צף",()->toggle(a));
-      Button timerKey=button(a,options,"טיימר",()->timer(a));
-      button(a,options,"תור",()->queue(a));
-      TextView state=label(a,"");state.setTextColor(MINT);state.setPadding(0,pad,0,pad);
-      state.setOnClickListener(v->timer(a));card.addView(state);
-      TextView help=label(a,"פתיחה אוטומטית • נדרשת הרשאת הצגה מעל אפליקציות");
-      help.setTextColor(0xffffdca1);help.setPadding(pad,pad,pad,pad);
-      help.setOnClickListener(v->{
-        if(!Settings.canDrawOverlays(a))toggle(a);
-      });card.addView(help);
-      final boolean[] dragging={false};
-      bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-        public void onStartTrackingTouch(SeekBar b){dragging[0]=true;}
-        public void onProgressChanged(SeekBar b,int n,boolean user){}
-        public void onStopTrackingTouch(SeekBar b){try{long duration=num(c(),"A");if(duration>0)seek("E0",duration*b.getProgress()/1000);}catch(Exception ignored){}dragging[0]=false;}
-      });
-      a.addContentView(root,new FrameLayout.LayoutParams(-1,-1));
-      root.post(new Runnable(){public void run(){
-        if(a.isFinishing()||a.isDestroyed()||!root.isAttachedToWindow())return;
-        if(scroll.isShown()){
-          if(a.hasWindowFocus())permissionReturn(a);
-          help.setVisibility(Build.VERSION.SDK_INT>=29&&!Settings.canDrawOverlays(a)?View.VISIBLE:View.GONE);
-          String text=status();state.setText(text);state.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
-          timerKey.setTextColor(text.isEmpty()?FG:MINT);
-          try{
-            Object item=no(q(),"J0");name.setText(title(item));
-            Object by=item==null?null:get(get(item,"d"),"b");
-            artist.setText(by==null?"":by.toString());
-            long pos=num(c(),"k0"),dur=num(c(),"A");bar.setEnabled(dur>0);
-            if(!dragging[0])bar.setProgress(dur>0?(int)Math.min(1000,1000*pos/dur):0);
-            else if(dur>0)pos=dur*bar.getProgress()/1000;
-            times.setText(time(pos)+"   /   "+time(dur)+"      −"+time(dur-pos));
-          }catch(Exception ignored){}
-        }
-        root.postDelayed(this,400);
-      }});
-    }catch(Exception e){android.util.Log.w("TzlilPatch","install",e);}
+      new LockPanel(a).install();
+    }catch(RuntimeException ex){android.util.Log.w("TzlilPatch","lock",ex);}
   }
+  static Object ui()throws Exception{return no(get(c(),"u"),"getValue");}
   static void queue(Activity a){
     ArrayList<String> rows=new ArrayList<>();
     ArrayList<Object> tracks=new ArrayList<>();
@@ -286,78 +219,22 @@ public final class PlayerPanel {
     }});
   }
   static FloatingPlayer overlay;
-  static boolean awaitingPermission;
-  static void toggle(Activity a){
-    if(overlay!=null){hide();return;}
-    if(!Settings.canDrawOverlays(a)){
-      KeyguardManager key=a.getSystemService(KeyguardManager.class);
-      if(key!=null&&key.isDeviceLocked()){
-        Toast.makeText(a,"פתחו את הנעילה ולחצו על נגן צף בצליל פלוס",Toast.LENGTH_LONG).show();
-        return;
-      }
-      new AlertDialog.Builder(a).setTitle("נגן צף")
-        .setMessage("כדי להציג את הנגן מעל אפליקציות אחרות, בחרו בצליל פלוס ואשרו את ההרשאה. חזרו לכאן לפתיחת הנגן.")
-        .setNegativeButton("ביטול",null).setPositiveButton("להגדרות",(d,i)->{
-          awaitingPermission=true;
-          try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+a.getPackageName())));}
-          catch(Exception e){
-            try{a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));}
-            catch(Exception ex){awaitingPermission=false;Toast.makeText(a,"הגדרות ההרשאה אינן זמינות",1).show();}
-          }
-        }).show();
-      return;
-    }
-    if(service==null){Toast.makeText(a,"הפעילו שיר תחילה",0).show();return;}
+  public static void mainResumed(Activity a){
+    ExternalAudio.cancel();
+    hide();
+  }
+  static boolean showExternal(){
+    if(overlay!=null)return true;
+    if(service==null||!Settings.canDrawOverlays(service))return false;
     try{
       FloatingPlayer player=new FloatingPlayer(service);
       player.show();
       overlay=player;
+      return true;
     }catch(RuntimeException e){
       android.util.Log.w("TzlilPatch","overlay",e);
-      Toast.makeText(a,"לא ניתן להציג את הנגן הצף. בדקו את ההרשאה",1).show();
+      return false;
     }
-  }
-  static void permissionReturn(Activity a){
-    if(!awaitingPermission)return;
-    awaitingPermission=false;
-    if(Settings.canDrawOverlays(a)&&overlay==null)toggle(a);
-  }
-  public static void mainResumed(Activity a){
-    permissionReturn(a);
-    ViewGroup decor=a.getWindow().getDecorView().findViewById(android.R.id.content);
-    if(decor==null||decor.findViewWithTag("tzlil-overlay-launch")!=null)return;
-    TextView chip=label(a,"♫  נגן צף");
-    chip.setTag("tzlil-overlay-launch");chip.setTextColor(INK);chip.setTypeface(null,1);
-    chip.setBackground(surface(a,MINT,20));chip.setElevation(dp(a,5));chip.setVisibility(View.GONE);
-    FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(a,84),dp(a,40),Gravity.RIGHT|Gravity.TOP);
-    lp.rightMargin=dp(a,8);lp.topMargin=dp(a,94);a.addContentView(chip,lp);
-    chip.setOnClickListener(v->toggle(a));
-    chip.setOnTouchListener(new View.OnTouchListener(){
-      float x,y,left,top;boolean moved;
-      public boolean onTouch(View v,MotionEvent ev){
-        if(ev.getActionMasked()==MotionEvent.ACTION_DOWN){
-          x=ev.getRawX();y=ev.getRawY();left=v.getX();top=v.getY();moved=false;return true;
-        }
-        float dx=ev.getRawX()-x,dy=ev.getRawY()-y;
-        if(ev.getActionMasked()==MotionEvent.ACTION_MOVE){
-          moved|=Math.hypot(dx,dy)>ViewConfiguration.get(a).getScaledTouchSlop();
-          if(moved){
-            v.setX(Math.max(0,Math.min(decor.getWidth()-v.getWidth(),left+dx)));
-            v.setY(Math.max(dp(a,28),Math.min(decor.getHeight()-v.getHeight()-dp(a,44),top+dy)));
-          }
-        }else if(ev.getActionMasked()==MotionEvent.ACTION_UP&&!moved)v.performClick();
-        return true;
-      }
-    });
-    chip.post(new Runnable(){public void run(){
-      if(a.isDestroyed()||a.isFinishing()||!chip.isAttachedToWindow())return;
-      if(decor.isShown()){
-        boolean available=false;
-        try{available=service!=null&&overlay==null&&no(q(),"J0")!=null;}catch(Exception ignored){}
-        chip.setVisibility(available?View.VISIBLE:View.GONE);
-      }
-      chip.postDelayed(this,750);
-    }});
   }
   public static void attach(Service s){service=s;registerWake(s);}
   public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}

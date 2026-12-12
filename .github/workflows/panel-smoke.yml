@@ -15,12 +15,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Boot API 31 and test standalone panel with fixture
+      - name: Boot API 36 and test standalone panel with fixture
         run: |
           set -eo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
-          image='system-images;android-31;default;x86_64'
+          image='system-images;android-36;default;x86_64'
           sdkmanager "$image" 'emulator' 2>&1 | tr '\r' '\n' | tail -20
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME"

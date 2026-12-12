@@ -220,19 +220,22 @@ final class FloatingPlayer {
         if(src==null&&raw==null)return;
         loader.execute(()->{
             try{
-                BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
-                decode(src,raw,opts);
-                if(opts.outWidth<=0||opts.outHeight<=0)return;
-                opts.inJustDecodeBounds=false;opts.inSampleSize=1;
-                while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>320)opts.inSampleSize*=2;
-                Bitmap bitmap=decode(src,raw,opts);
+                Bitmap bitmap=artwork(a,src,raw,320);
                 H.post(()->{if(!closed&&generation==ticket&&bitmap!=null){
                     small.setImageBitmap(bitmap);big.setImageBitmap(bitmap);
                 }});
             }catch(Exception ignored){}
         });
     }
-    Bitmap decode(Uri uri,byte[] bytes,BitmapFactory.Options opts)throws Exception{
+    static Bitmap artwork(Context a,Uri src,byte[] raw,int limit)throws Exception{
+                BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
+                decode(a,src,raw,opts);
+                if(opts.outWidth<=0||opts.outHeight<=0)return null;
+                opts.inJustDecodeBounds=false;opts.inSampleSize=1;
+                while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>limit)opts.inSampleSize*=2;
+                return decode(a,src,raw,opts);
+    }
+    static Bitmap decode(Context a,Uri uri,byte[] bytes,BitmapFactory.Options opts)throws Exception{
         if(bytes!=null)return BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
         try(InputStream in=a.getContentResolver().openInputStream(uri)){
             return BitmapFactory.decodeStream(in,null,opts);

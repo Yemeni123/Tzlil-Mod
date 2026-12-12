@@ -33,3 +33,12 @@ assert re.findall(r'button\(a,r,"([^"]+)",\(\)->(.*?)\)\)',controls)==[
 assert '->m1()Z' in read('H4/E0').split(':pswitch_b')[1]
 assert 'ACTION_USER_PRESENT' in panel and 'isKeyguardLocked()' in panel
 assert 'requestDismissKeyguard' not in panel
+
+lock=Path('patch2245/LockPanel.java').read_text()
+assert 'נגן צף' not in lock+panel
+assert 'showExternal(' not in lock
+assert 'tzlil-overlay-launch' not in panel
+assert 'LH4/z2;->q:LH4/L;' in read('H4/z2')
+assert 'LH4/x2;->J0:Lm5/J;' in read('H4/x2')
+assert 'LH4/N1;-><init>' in read('I4/jc')
+assert '->j(Landroid/content/Intent;)Z' in method('com/tzlil/player/ui/OpenWithActivity','onNewIntent(Landroid/content/Intent;)V')
