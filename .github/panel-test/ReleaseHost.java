@@ -26,6 +26,10 @@ public class ReleaseHost extends Activity {
     void check(AppWidgetHostView view,int tries){
         try{
             Context provider=createPackageContext(PKG,0);
+            for(String key:new String[]{"edit","play"}){
+                android.widget.ImageView icon=view.findViewById(QueueWidget.id(provider,key));
+                if(icon==null||icon.getDrawable()==null||!icon.hasOnClickListeners())throw new AssertionError(key);
+            }
             int x=-1;
             for(String key:new String[]{"prev","back","play","forward","next"}){
                 View v=view.findViewById(QueueWidget.id(provider,key));

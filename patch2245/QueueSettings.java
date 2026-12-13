@@ -92,6 +92,8 @@ public final class QueueSettings extends Activity {
             public void onStartTrackingTouch(SeekBar b){}
             public void onStopTrackingTouch(SeekBar b){}
         });
+        heading("הגדרות כלליות · יעד להעתקה ולהעברה");
+        Destination.choices(this,body);
         Button done=new Button(this);done.setText("שמירה");done.setTextColor(INK);done.setBackground(surface(this,MINT,20));
         body.addView(done,-1,dp(this,48));
         done.setOnClickListener(v->{

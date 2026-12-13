@@ -113,6 +113,29 @@ public final class QueueWidget extends AppWidgetProvider {
             }
         }catch(Exception e){android.util.Log.w("TzlilPatch","Queue widget",e);}
     }
+    static Bitmap control(boolean gear,boolean pause,int color,int ink){
+        Bitmap b=Bitmap.createBitmap(144,144,Bitmap.Config.ARGB_8888);
+        Canvas c=new Canvas(b);c.scale(3,3);
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);
+        if(gear){
+            c.drawCircle(24,24,17,p);
+            for(int i=0;i<8;i++){
+                c.drawRoundRect(20,2,28,11,2,2,p);
+                c.rotate(45,24,24);
+            }
+            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+            c.drawCircle(24,24,8,p);
+        }else{
+            c.drawCircle(24,24,23,p);p.setColor(ink);
+            if(pause){
+                c.drawRoundRect(15,13,21,35,1.6f,1.6f,p);
+                c.drawRoundRect(27,13,33,35,1.6f,1.6f,p);
+            }else{
+                Path t=new Path();t.moveTo(18,12);t.lineTo(36,24);t.lineTo(18,36);t.close();c.drawPath(t,p);
+            }
+        }
+        return b;
+    }
     static void render(Context a,int widget,Object item)throws Exception{
         SharedPreferences p=prefs(a,widget);
         int bg=background(a,p.getInt("theme",1)),fg=ink(bg),accent=fg==INK?0xff006753:MINT;
@@ -122,11 +145,12 @@ public final class QueueWidget extends AppWidgetProvider {
         v.setInt(id(a,"root"),"setBackgroundColor",(bg&0xffffff)|((255-p.getInt("alpha",8)*255/100)<<24));
         v.setTextViewText(id(a,"title"),item==null?"צליל פלוס":title(item));
         v.setTextViewText(id(a,"artist"),item==null?"פתיחת הנגן":artist(item));
-        v.setTextViewText(id(a,"play"),active?"Ⅱ":"▶");
+        v.setImageViewBitmap(id(a,"play"),control(false,active,accent,ink(accent)));
+        v.setImageViewBitmap(id(a,"edit"),control(true,false,fg,0));
         v.setContentDescription(id(a,"play"),active?"השהיה":"הפעלה");
         v.setTextViewText(id(a,"fav"),liked?"♥":"♡");
         v.setTextViewText(id(a,"count"),count==0?"פתיחת הנגן לבחירת שיר":"התור הנוכחי  ·  "+(index+1)+" / "+count);
-        for(String key:new String[]{"title","artist","edit","fav","back","prev","play","next","forward","add","count"})
+        for(String key:new String[]{"title","artist","fav","back","prev","next","forward","add","count"})
             v.setTextColor(id(a,key),key.equals("count")||key.equals("play")||key.equals("fav")&&liked?accent:fg);
         for(String key:new String[]{"fav","back","prev","play","next","forward"})
             v.setOnClickPendingIntent(id(a,key),button(a,widget,key));

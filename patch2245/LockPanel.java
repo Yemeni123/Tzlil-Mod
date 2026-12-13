@@ -246,6 +246,8 @@ final class LockPanel {
                 hint.setTextSize(12);box.addView(hint,-1,-2);
             }
         }
+        box.addView(label(a,"יעד להעתקה ולהעברה"),-1,px(40));
+        Destination.choices(a,box);
         button(a,line(a,box),"סגירה",close);
         dialog.setContentView(scroll);dialog.show();
         dialog.getWindow().setLayout(Math.min(px(360),a.getResources().getDisplayMetrics().widthPixels-px(16)),-2);

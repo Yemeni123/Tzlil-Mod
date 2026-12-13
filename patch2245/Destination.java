@@ -26,8 +26,22 @@ final class Destination {
             if(mime.equals(filter.getDataType(n)))return true;
         return false;
     }
+    static SharedPreferences settings(Context c){return c.getSharedPreferences("plus_transfer",0);}
+    static void choices(Activity a,android.widget.LinearLayout body){
+        android.widget.RadioGroup group=new android.widget.RadioGroup(a);
+        String[] labels={"בחירת תיקייה ישירות בסייר Android","מעבר לסיירים אחרים ואז אישור תיקייה"};
+        for(int i=0;i<2;i++){
+            android.widget.RadioButton b=new android.widget.RadioButton(a);
+            b.setId(android.view.View.generateViewId());b.setText(labels[i]);
+            b.setMinHeight(Math.round(48*a.getResources().getDisplayMetrics().density));
+            group.addView(b);
+        }
+        group.check(group.getChildAt(settings(a).getBoolean("browse",false)?1:0).getId());
+        group.setOnCheckedChangeListener((g,id)->settings(a).edit().putBoolean("browse",id==g.getChildAt(1).getId()).apply());
+        body.addView(group);
+    }
     static void tree(Activity a,int code,Uri hint){
-        if(code==WholeFolder.SOURCE){confirm(a,code,hint);return;}
+        if(code==WholeFolder.SOURCE||!settings(a).getBoolean("browse",false)){confirm(a,code,hint);return;}
         // DocumentsUI lists external apps in GET_CONTENT mode only.
         PackageManager pm=a.getPackageManager();
         Intent browse=new Intent(Intent.ACTION_GET_CONTENT).setType("*/*")

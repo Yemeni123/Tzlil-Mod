@@ -16,6 +16,27 @@ for method,hook in [('onCreate','attach'),('onDestroy','detach')]:
         return block.replace('    return-void','    invoke-static {p0}, Lcom/tzlil/patch/PlayerPanel;->'+hook+'(Landroid/app/Service;)V\n    return-void')
     s,count=re.subn(pattern,insert,s,flags=re.S)
     assert count==1,method
+# Keep the native queue snapshot. Only close on swipe when playback is inactive.
+start=s.index(' onTaskRemoved(Landroid/content/Intent;)V')
+end=s.index('.end method',start)
+block=s[start:end]
+marker='    invoke-virtual {p0}, Lcom/tzlil/player/playback/PlaybackService;->k()LF4/b2;'
+assert block.count(marker)==1 and '->d0(Z)V' in block.split(marker)[0]
+s=s[:start]+block.replace(marker,'''
+    iget-object p1, p0, Lcom/tzlil/player/playback/PlaybackService;->s:Lg3/q0;
+    if-eqz p1, :plus_idle
+    invoke-virtual {p1}, Lg3/q0;->a()Lc2/Y;
+    move-result-object p1
+    if-eqz p1, :plus_idle
+    invoke-interface {p1}, Lc2/Y;->E()Z
+    move-result v0
+    if-eqz v0, :plus_idle
+    invoke-interface {p1}, Lc2/Y;->Q0()I
+    move-result v0
+    if-eqz v0, :plus_idle
+    return-void
+    :plus_idle
+'''+marker)+s[end:]
 svc.write_text(s)
 manifest=base/'AndroidManifest.xml'
 s=manifest.read_text().replace('</queries>', '''

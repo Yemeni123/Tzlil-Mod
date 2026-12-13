@@ -54,9 +54,15 @@ final class VolumeTransfer {
             ArrayList<Object> same=new ArrayList<>();
             LinkedHashSet<Uri> remove=new LinkedHashSet<>();
             int verified=0,failed=0;
+            String reason="";
             for(Object song:songs){
                 try{
                     Uri src=(Uri)no(song,"j");
+                    if(copy){
+                        copyVerified(c,src,song,tree);
+                        verified++;
+                        continue;
+                    }
                     String from=sourceVolume(c,song,src);
                     if(from==null||"external".equals(from))throw new IOException();
                     if(target.equalsIgnoreCase(from)){
@@ -68,8 +74,14 @@ final class VolumeTransfer {
                     copyVerified(c,copy?src:media,song,tree);
                     verified++;
                     if(!copy)remove.add(media);
-                }catch(Exception e){failed++;}
+                }catch(Exception e){
+                    failed++;
+                    android.util.Log.w("TzlilPatch","Transfer failed",e);
+                    reason=e instanceof SecurityException?"אין הרשאה":e instanceof FileNotFoundException?"קובץ לא זמין":
+                        e.getMessage()!=null&&e.getMessage().contains("ENOSPC")?"אין מקום פנוי":"שגיאת קריאה, כתיבה או אימות";
+                }
             }
+            String result="אומתו "+verified+" מתוך "+songs.size()+" קבצים"+(failed>0?" · "+reason:"");
             int count=verified, errors=failed;
             H.post(()->{
                 if(!same.isEmpty()){
@@ -80,7 +92,7 @@ final class VolumeTransfer {
                         Class.forName("Y4.c").getMethod("b",Object.class).invoke(local,relative);
                     }catch(Exception e){message(c,"לא ניתן להפעיל את הפעולה המקומית");}
                 }
-                if(count+errors>0)message(c,"בין כוננים • אומתו "+count+" עותקים, נכשלו "+errors);
+                if(copy||count+errors>0)message(c,songs.isEmpty()?"לא נבחרו קבצים":result);
                 if(!remove.isEmpty()){
                     Activity current=FolderPicker.host.get();
                     try{
