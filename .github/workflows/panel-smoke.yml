@@ -59,11 +59,14 @@ jobs:
             adb logcat -d -s PanelTest:I | grep -F "tile paused=$state"
           done
           adb shell cmd statusbar collapse
+          adb shell locksettings set-disabled false
           adb shell am startservice -n com.tzlil.patch/.TestPlayback -a locktest
+          adb shell input keyevent 3
           adb shell input keyevent 223
           sleep 2
           adb shell input keyevent 224
           sleep 8
+          adb logcat -d -s ActivityTaskManager:I | grep LockScreenActivity | tail -4 || true
           adb logcat -d -s PanelTest:I TzlilPatch:W AndroidRuntime:E | tail -20
           adb logcat -d -s PanelTest:I | grep -F "focused over keyguard"
       - uses: actions/upload-artifact@v4

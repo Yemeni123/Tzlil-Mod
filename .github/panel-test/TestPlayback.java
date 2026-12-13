@@ -7,7 +7,7 @@ public class TestPlayback extends android.app.Service {
     public int onStartCommand(android.content.Intent i,int flags,int id){
         if(i!=null&&"locktest".equals(i.getAction())){
             T3.e.paused=true;T3.e.q.observer.changed();
-            PlayerPanel.H.postDelayed(()->T3.e.paused=false,5500);
+            PlayerPanel.H.postDelayed(()->{android.util.Log.i("PanelTest","locked="+getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()+" overlay="+android.provider.Settings.canDrawOverlays(this));T3.e.paused=false;},5500);
         }
         return START_NOT_STICKY;
     }
