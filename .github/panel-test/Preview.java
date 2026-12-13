@@ -23,7 +23,7 @@ public class Preview extends android.app.Activity {
         throw new AssertionError("Missing "+label);
     }
     View match(View v,String label){
-        if(!v.isShown()) return null;
+        if(!v.isShown()||v.getAlpha()==0f) return null;
         if(label.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()) || v instanceof TextView && ((TextView)v).getText().toString().startsWith(label)){
             int[] xy=new int[2];v.getLocationOnScreen(xy);
             Log.i(TAG,label+" @ "+xy[0]+","+xy[1]+" size="+v.getWidth()+"x"+v.getHeight());
