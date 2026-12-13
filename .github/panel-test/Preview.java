@@ -67,7 +67,7 @@ public class Preview extends android.app.Activity {
                         if(T3.e.selected!=1)throw new AssertionError("Wrong queue action");
                         find("שיר לדוגמה");
                         float last=-1;
-                        for(String label:new String[]{"♡","|◀","Ⅱ","▶|","×"}){
+                        for(String label:new String[]{"♡","שיר קודם","השהיה","שיר הבא","×"}){
                             float x=find(label).getX();
                             if(x<=last)throw new AssertionError("Wrong order");
                             last=x;

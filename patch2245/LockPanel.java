@@ -63,6 +63,14 @@ final class LockPanel {
         r.addView(v,new LinearLayout.LayoutParams(0,-1,weight));
         return v;
     }
+    final LockIcon playIcon=new LockIcon(LockIcon.Kind.PLAY);
+    TextView icon(LinearLayout parent,LockIcon.Kind kind,String desc,float weight,Runnable click){
+        TextView view=key(parent,"",desc,14,weight,click);
+        LockIcon glyph=kind==LockIcon.Kind.PLAY?playIcon:new LockIcon(kind);
+        view.setBackground(new android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(0x55ffffff),glyph,null));
+        return view;
+    }
     TextView text(LinearLayout r,int size,int color){
         TextView v=label(a,"");v.setTextColor(color);v.setTextSize(size);
         v.setEllipsize(TextUtils.TruncateAt.END);v.setSingleLine();r.addView(v,-1,-2);return v;
@@ -83,7 +91,7 @@ final class LockPanel {
         column.setOrientation(LinearLayout.VERTICAL);column.setGravity(Gravity.CENTER_HORIZONTAL);
         column.setPadding(px(8),px(8),px(8),px(8));viewport.addView(column,-1,-2);
         LinearLayout top=band(58);
-        key(top,"☷","תור השמעה",29,1,()->queue(a));
+        icon(top,LockIcon.Kind.QUEUE,"תור השמעה",1,()->queue(a));
         TextClock clock=new TextClock(a);clock.setTextSize(36);clock.setGravity(Gravity.CENTER);
         clock.setTypeface(Typeface.create("sans-serif-light",0));clock.setTextColor(Color.WHITE);
         clock.setFormat12Hour("h:mm");clock.setFormat24Hour("HH:mm");
@@ -120,9 +128,9 @@ final class LockPanel {
         heart=key(controls,"♡","מועדפים",30,1,()->{
             try{no(service,"plusFavorite");}catch(Exception e){message("המועדפים אינם זמינים");}
         });
-        key(controls,"|◀","שיר קודם",23,1.2f,()->action("m0"));
-        play=key(controls,"▶","הפעלה",32,1.5f,()->action("W0"));
-        key(controls,"▶|","שיר הבא",23,1.2f,()->action("U"));
+        icon(controls,LockIcon.Kind.PREVIOUS,"שיר קודם",1.2f,()->action("m0"));
+        play=icon(controls,LockIcon.Kind.PLAY,"הפעלה",1.5f,()->action("W0"));
+        icon(controls,LockIcon.Kind.NEXT,"שיר הבא",1.2f,()->action("U"));
         key(controls,"×","סגירת מסך הנגן",32,1,a::finish);
         space(1);
         more=label(a,"⋯   אפשרויות");more.setContentDescription("אפשרויות");
@@ -249,7 +257,7 @@ final class LockPanel {
                     background(current);
                 }
                 boolean on=playing();
-                play.setText(on?"Ⅱ":"▶");play.setContentDescription(on?"השהיה":"הפעלה");
+                playIcon.playing(on);play.setContentDescription(on?"השהיה":"הפעלה");
                 duration=Math.max(0,num(c(),"A"));seekBar.setEnabled(duration>0);
                 if(!dragging){
                     long pos=Math.max(0,num(c(),"k0"));times(pos);
