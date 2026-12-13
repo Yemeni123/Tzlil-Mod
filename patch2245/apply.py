@@ -20,6 +20,9 @@ svc.write_text(s)
 manifest=base/'AndroidManifest.xml'
 s=manifest.read_text().replace('</queries>', '''
         <intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/></intent>
+        <intent><action android:name="com.estrongs.action.PICK_DIRECTORY"/></intent>
+        <intent><action android:name="android.intent.action.GET_CONTENT"/><data android:mimeType="vnd.android.document/directory"/></intent>
+        <intent><action android:name="android.intent.action.GET_CONTENT"/><data android:mimeType="resource/folder"/></intent>
         <intent><action android:name="org.openintents.action.PICK_DIRECTORY"/></intent>
         <intent><action android:name="android.intent.action.GET_CONTENT"/><data android:mimeType="inode/directory"/></intent>
     </queries>''')

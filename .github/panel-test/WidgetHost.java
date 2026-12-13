@@ -13,6 +13,15 @@ public class WidgetHost extends Activity {
     int widget;
     public void onCreate(Bundle b){
         super.onCreate(b);
+        try{
+            IntentFilter files=new IntentFilter(Intent.ACTION_GET_CONTENT);
+            files.addDataType("*/*");
+            if(Destination.directoryFilter(files,"inode/directory"))throw new AssertionError("File picker accepted");
+            IntentFilter dirs=new IntentFilter(Intent.ACTION_GET_CONTENT);
+            dirs.addDataType("inode/directory");
+            if(!Destination.directoryFilter(dirs,"inode/directory"))throw new AssertionError("Folder picker missing");
+            Log.i("WidgetCheck","Folder filters OK");
+        }catch(IntentFilter.MalformedMimeTypeException e){throw new AssertionError(e);}
         host=new AppWidgetHost(this,1701);
         host.startListening();
         widget=host.allocateAppWidgetId();

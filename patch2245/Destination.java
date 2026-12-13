@@ -19,6 +19,13 @@ final class Destination {
         if(hint!=null&&Build.VERSION.SDK_INT>=26)i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,hint);
         return i;
     }
+    // A wildcard GET_CONTENT handler can return only files even when queried
+    // with inode/directory. Require an explicit directory MIME declaration.
+    static boolean directoryFilter(IntentFilter filter,String mime){
+        if(filter!=null)for(int n=0;n<filter.countDataTypes();n++)
+            if(mime.equals(filter.getDataType(n)))return true;
+        return false;
+    }
     static void tree(Activity a,int code,Uri hint){
         Intent tree=treeIntent(hint);
         PackageManager pm=a.getPackageManager();
@@ -26,15 +33,21 @@ final class Destination {
         seen.add(a.getPackageName());
         for(ResolveInfo r:pm.queryIntentActivities(tree,PackageManager.MATCH_DEFAULT_ONLY))
             seen.add(r.activityInfo.packageName);
+        int nativeCount=seen.size()-1;
         ArrayList<Intent> extra=new ArrayList<>();
         for(Intent pick:new Intent[]{new Intent("org.openintents.action.PICK_DIRECTORY"),
+                new Intent("com.estrongs.action.PICK_DIRECTORY"),
+                new Intent(Intent.ACTION_GET_CONTENT).setType(DocumentsContract.Document.MIME_TYPE_DIR),
+                new Intent(Intent.ACTION_GET_CONTENT).setType("resource/folder"),
                 new Intent(Intent.ACTION_GET_CONTENT).setType("inode/directory")}){
-            for(ResolveInfo r:pm.queryIntentActivities(pick,PackageManager.MATCH_DEFAULT_ONLY)){
+            for(ResolveInfo r:pm.queryIntentActivities(pick,PackageManager.MATCH_DEFAULT_ONLY|PackageManager.GET_RESOLVED_FILTER)){
+                if(pick.getType()!=null&&!directoryFilter(r.filter,pick.getType()))continue;
                 ActivityInfo info=r.activityInfo;
                 if(!info.exported||!seen.add(info.packageName)||extra.size()>=2)continue;
                 extra.add(new Intent(pick).setClassName(info.packageName,info.name));
             }
         }
+        if(nativeCount<=1&&extra.isEmpty()){confirm(a,code,hint);return;}
         Intent choose=Intent.createChooser(tree,"בחירת תיקייה באמצעות");
         if(!extra.isEmpty())choose.putExtra(Intent.EXTRA_INITIAL_INTENTS,extra.toArray(new Intent[0]));
         requests.put(a,code);
