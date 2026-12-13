@@ -10,7 +10,7 @@ import static com.tzlil.patch.PlayerPanel.*;
 /** Independent of the optional end-of-track timer. */
 final class PlaybackEvents implements Runnable {
     final Service host;
-    Object player,listener,lastId;
+    Object player,listener;
     Class<?> type;
     boolean started,posted;
     int retries;
@@ -40,24 +40,17 @@ final class PlaybackEvents implements Runnable {
         H.removeCallbacks(this);
         try{if(listener!=null)call(player,"M0",new Class[]{type},listener);}catch(Exception ignored){}
         listener=null;
-        StatusBanner.dismiss();
     }
     public void run(){
         posted=false;
         if(service!=host||listener==null)return;
         try{
             boolean wants=(Boolean)no(player,"E");
-            if(!wants||num(player,"c")==4){started=false;StatusBanner.dismiss();return;}
+            if(!wants||num(player,"c")==4){started=false;return;}
             if(!playing())return;
-            Object item=no(player,"J0");
-            if(item==null)return;
-            Object id=get(item,"a");
-            boolean changed=!id.equals(lastId);
-            lastId=id;
             if(!started){started=true;
                 resumeLocked();
             }
-            if(changed)StatusBanner.show(host,item);
         }catch(Exception e){android.util.Log.w("TzlilPatch","Playback update",e);}
     }
     void resumeLocked()throws Exception{

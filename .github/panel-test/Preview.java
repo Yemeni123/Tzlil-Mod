@@ -69,15 +69,14 @@ public class Preview extends android.app.Activity {
             try {
                 switch(step){
                     case -6:
-                        if(StatusBanner.card==null)throw new AssertionError("Missing banner");
                         swipe(-1);break;
                     case -5:
-                        if(T3.e.index!=1||StatusBanner.card==null||match(StatusBanner.card,"שיר שני")==null)
-                            throw new AssertionError("Next swipe/banner");
+                        find("שיר שני"); if(T3.e.index!=1)
+                            throw new AssertionError("Next swipe");
                         swipe(1);break;
                     case -4:
                         if(T3.e.index!=0)throw new AssertionError("Previous swipe");
-                        StatusBanner.dismiss();break;
+                        find("שיר לדוגמה");break;
                     case -3: find("תור השמעה").performClick();break;
                     case -2: ((TextView)find("חיפוש בתור")).setText("שני");break;
                     case -1: find("שיר שני").performClick();break;

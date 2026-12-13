@@ -26,6 +26,8 @@ final class LockPanel {
     Object last, draggingItem;
     boolean dragging;
     LinearLayout details;
+    ScrollView viewport;
+    TextView hint;
     int direction;
     long swipedAt;
     void slide(View view,float y,float alpha,int duration){
@@ -36,7 +38,7 @@ final class LockPanel {
     void swipe(int sign){
         direction=sign;
         swipedAt=android.os.SystemClock.uptimeMillis();
-        slide(details,sign*px(78),0,140);
+        slide(viewport,sign*px(135),0,140);
         slide(art,sign*px(90),0.12f,165);
         action(sign<0?"U":"m0");
         root.removeCallbacks(refresh);
@@ -44,11 +46,11 @@ final class LockPanel {
     }
     void settle(boolean changed){
         if(changed){
-            details.setTranslationY(-direction*px(82));details.setAlpha(0);
+            viewport.setTranslationY(-direction*px(96));viewport.setAlpha(0);
             art.setTranslationY(-direction*px(108));art.setAlpha(0);
         }
         direction=0;
-        slide(details,0,1,245);slide(art,0,1,315);
+        slide(hint,0,0,120);slide(viewport,0,1,245);slide(art,0,1,315);
     }
     long duration,displayedPosition;
     int px(int d){return dp(a,d);}
@@ -62,14 +64,26 @@ final class LockPanel {
                 int act=ev.getActionMasked();
                 if(act==MotionEvent.ACTION_DOWN){
                     x=ev.getRawX();y=ev.getRawY();skipped=false;
-                }else if(act==MotionEvent.ACTION_MOVE&&!skipped&&!dragging&&preferences.getBoolean("swipe",true)){
+                }else if(act==MotionEvent.ACTION_MOVE&&!dragging&&direction==0&&preferences.getBoolean("swipe",true)){
                     float dy=ev.getRawY()-y;
-                    if(Math.abs(dy)>px(72)&&Math.abs(dy)>1.6*Math.abs(ev.getRawX()-x)){
+                    if(!skipped&&Math.abs(dy)>px(14)&&Math.abs(dy)>1.6*Math.abs(ev.getRawX()-x)){
                         skipped=true;
                         MotionEvent cancel=MotionEvent.obtain(ev);
                         cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
-                        swipe(dy<0?-1:1);
+                        viewport.animate().cancel();art.animate().cancel();hint.animate().cancel();
                     }
+                    if(skipped){
+                        float offset=Math.max(-px(125),Math.min(px(125),dy));
+                        viewport.setTranslationY(offset);viewport.setAlpha(1);
+                        art.setTranslationY(offset*.45f);art.setAlpha(1);
+                        hint.setGravity(Gravity.CENTER_HORIZONTAL|(dy<0?Gravity.BOTTOM:Gravity.TOP));
+                        hint.setText(dy<0?"שיר הבא":"שיר קודם");
+                        hint.setAlpha(Math.min(1,Math.abs(offset)/px(72)));
+                    }
+                }else if(skipped&&(act==MotionEvent.ACTION_UP||act==MotionEvent.ACTION_CANCEL)){
+                    float dy=ev.getRawY()-y;
+                    if(act==MotionEvent.ACTION_UP&&Math.abs(dy)>=px(72))swipe(dy<0?-1:1);
+                    else settle(false);
                 }
                 return skipped||super.dispatchTouchEvent(ev);
             }
@@ -107,7 +121,9 @@ final class LockPanel {
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);root.addView(art,-1,-1);
         View shade=new View(a);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{0x92000000,0x73000000,0xb8000000,0xd9000000}));root.addView(shade,-1,-1);
-        ScrollView viewport=new ScrollView(a);viewport.setFillViewport(true);
+        hint=label(a,"");hint.setAlpha(0);hint.setTypeface(null,Typeface.BOLD);
+        hint.setPadding(0,px(36),0,px(36));root.addView(hint,-1,-1);
+        viewport=new ScrollView(a);viewport.setFillViewport(true);
         viewport.setVerticalScrollBarEnabled(false);root.addView(viewport,-1,-1);
         viewport.setOnApplyWindowInsetsListener((v,i)->{
             v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
@@ -220,10 +236,10 @@ final class LockPanel {
         Button sleep=button(a,line(a,box),"טיימר",()->{close.run();timer(a);});style(sleep,true);
         button(a,line(a,box),"ערבוב התור",()->{close.run();action("K0");});
         for(String[] setting:new String[][]{{"swipe","החלקה למעלה ולמטה למעבר שיר"},
-                {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"},{"banner","באנר בהחלפת שיר"}}){
+                {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"}}){
             if(setting[0].equals("system_auth")&&android.os.Build.VERSION.SDK_INT<26)continue;
             Switch toggle=new Switch(a);toggle.setText(setting[1]);toggle.setTextColor(FG);toggle.setTextSize(14);
-            toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("banner")||setting[0].equals("swipe")||setting[0].equals("unlock")));
+            toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("swipe")||setting[0].equals("unlock")));
             toggle.setOnCheckedChangeListener((v,on)->{preferences.edit().putBoolean(setting[0],on).apply();applySettings();});
             box.addView(toggle,-1,px(48));
             if(setting[0].equals("system_auth")){
