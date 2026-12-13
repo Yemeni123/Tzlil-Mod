@@ -25,7 +25,7 @@ public final class FolderPicker {
         pending.put(a,request);
         a.getWindow().getDecorView().post(()->{
             if(a.isDestroyed()||a.isFinishing()){pending.remove(a);return;}
-            Destination.browse(a,REQUEST);
+            Destination.tree(a,REQUEST,null);
         });
     }
     public static Uri insert(android.content.ContentResolver r,Uri collection,android.content.ContentValues values){
@@ -38,7 +38,6 @@ public final class FolderPicker {
         return r.insert(collection,values);
     }
     public static boolean result(Activity a,int code,int status,Intent data){
-        if(code==Destination.BROWSE)return Destination.returned(a,status,data);
         if(code==WholeFolder.SOURCE||code==WholeFolder.TARGET)return WholeFolder.result(a,code,status,data);
         if(code==VolumeTransfer.DELETE){
             Toast.makeText(a,status==Activity.RESULT_OK?"העברה הושלמה":"המקור נשאר במקומו",Toast.LENGTH_LONG).show();

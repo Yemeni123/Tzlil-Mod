@@ -285,9 +285,16 @@ text+="""
 """
 menu.write_text(text)
 
-# Allow resolution of the system picker on Android 11+ without broad package visibility.
-s=manifest.read_text()
-assert s.count('</queries>')==1
-manifest.write_text(s.replace('</queries>', '''<intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/></intent>
-<intent><action android:name="android.intent.action.GET_CONTENT"/><data android:mimeType="*/*"/></intent>
-</queries>'''))
+for name in ('xml/plus_queue_info.xml','layout/plus_queue.xml','layout/plus_song.xml'):
+    (base/'res'/name).write_bytes((Path(__file__).parent/'res'/name).read_bytes())
+manifest.write_text(manifest.read_text().replace('</application>', '''
+<receiver android:name="com.tzlil.patch.QueueWidget" android:exported="false" android:label="צליל פלוס · תור השמעה">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/plus_queue_info"/>
+</receiver>
+<service android:name="com.tzlil.patch.QueueRows" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+<activity android:name="com.tzlil.patch.QueueWidget$Add" android:exported="false" android:theme="@android:style/Theme.NoDisplay"/>
+<activity android:name="com.tzlil.patch.QueueSettings" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.NoActionBar">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+</activity>
+</application>'''))

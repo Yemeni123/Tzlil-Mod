@@ -1,13 +1,6 @@
 package com.tzlil.patch;
 
 final class FolderPath {
-    static String parent(String id){
-        if(id==null)return null;
-        int colon=id.indexOf(58),slash=id.lastIndexOf(47);
-        if(colon<1||slash<=colon+1||!id.substring(0,colon).matches("[a-zA-Z0-9_-]+"))return null;
-        if(relative("primary"+id.substring(colon))==null)return null;
-        return id.substring(0,slash);
-    }
     static boolean nested(String source,String target){
         return (target+"/").toLowerCase(java.util.Locale.ROOT).startsWith((source+"/").toLowerCase(java.util.Locale.ROOT));
     }

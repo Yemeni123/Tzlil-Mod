@@ -59,6 +59,7 @@ final class PlaybackEvents implements Runnable {
         posted=false;
         if(service!=host||listener==null)return;
         try{
+            QueueWidget.refresh(host,false);
             boolean wants=(Boolean)no(player,"E");
             if(!wants||num(player,"c")==4){started=false;pendingLock=null;H.removeCallbacks(openOnWake);return;}
             if(!playing())return;
