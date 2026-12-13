@@ -11,7 +11,20 @@ import static com.tzlil.patch.PlayerPanel.*;
 
 /** One request per OpenWithActivity delivery. Never armed by the library or lock panel. */
 public final class ExternalAudio implements Runnable {
-    private static ExternalAudio pending;
+    private static volatile ExternalAudio pending;
+    private volatile String mediaId;
+    private volatile long saved;
+    private volatile boolean initialized;
+    public static long initial(java.util.List<?> items,int index,long position){
+        ExternalAudio r=pending;
+        if(r==null||r.mediaId==null||r.initialized||items.size()!=1||index!=0)return position;
+        try{
+            if(!r.mediaId.equals(String.valueOf(get(items.get(0),"a"))))return position;
+            if(position>0)r.saved=position;
+            r.initialized=true;
+            return 0;
+        }catch(Exception ignored){return position;}
+    }
     private final WeakReference<Activity> source;
     private final Uri uri;
     private Object song;
@@ -85,6 +98,21 @@ public final class ExternalAudio implements Runnable {
         ExternalAudio r=pending;
         if(r==null||a!=r.source.get()||!r.uri.equals(uri)||song==null)return;
         r.song=song;
+        if(r.loading!=null){
+            try{
+                Object id=get(song,"a");
+                // Same in-memory per-song bookmark as x2.L(). Never modify it.
+                try{
+                    Object entry=call(get(c(),"e"),"o",new Class[]{long.class},id);
+                    r.saved=((Number)get(get(entry,"a"),"n")).longValue();
+                }catch(Exception ignored){}
+                try{
+                    if(id.toString().equals(get(no(q(),"J0"),"a").toString())&&num(c(),"k0")>=2000)
+                        r.saved=num(c(),"k0");
+                }catch(Exception ignored){}
+                r.mediaId=id.toString();
+            }catch(Exception ignored){}
+        }
         r.until=SystemClock.elapsedRealtime()+30000;
         H.removeCallbacks(r);H.post(r);
     }
@@ -106,7 +134,7 @@ public final class ExternalAudio implements Runnable {
             Object current=get(ui(),"a");
             ready=song!=null&&service!=null&&current!=null&&get(song,"a").equals(get(current,"a"))
                 &&(song==current||song.equals(current)||get(song,"o")!=null&&get(song,"o").equals(get(current,"o")))
-                &&no(q(),"J0")!=null;
+                &&get(song,"a").toString().equals(get(no(q(),"J0"),"a").toString());
         }catch(Exception ignored){}
         if(!ready){H.postDelayed(this,80);return;}
         if(!Settings.canDrawOverlays(a)){
@@ -132,6 +160,11 @@ public final class ExternalAudio implements Runnable {
         }
         cancel();
         if(showExternal()){
+            if(mediaId!=null){
+                // The engine can reuse the active item without rebuilding the queue.
+                if(!initialized)seek("E0",0);
+                overlay.offer(saved,mediaId);
+            }
             // Keep the viewer task alive for temporary content grants.
             if(!a.isTaskRoot()||!a.moveTaskToBack(true))a.finish();
         }

@@ -41,7 +41,9 @@ public class e {
     public void f0(int i){selected=i;}
     public boolean O(){return true;}
     public long A(){return 225000;}
-    public long k0(){return 95000;}
+    public static long position=95000;
+    public long k0(){return position;}
+    public void E0(long ms){position=ms;}
     public Item J0(){return new Item();}
     public static class Item {
         public String a="1";

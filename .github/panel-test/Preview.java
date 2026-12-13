@@ -52,6 +52,11 @@ public class Preview extends android.app.Activity {
             if(popup)throw new AssertionError("Stock popup");
         }
         ExternalAudio.resolved(this,u,T3.e.song);
+        if(type.startsWith("audio/")){
+            T3.e.Item wrong=new T3.e.Item();wrong.a="2";
+            if(ExternalAudio.initial(java.util.Collections.singletonList(wrong),0,7000)!=7000)throw new AssertionError("Wrong song");
+            T3.e.position=ExternalAudio.initial(java.util.Collections.singletonList(T3.e.q.J0()),0,95000);
+        }
     }
     void swipe(int sign){
         long t=android.os.SystemClock.uptimeMillis();
@@ -129,6 +134,16 @@ public class Preview extends android.app.Activity {
                         if(PlayerPanel.overlay!=null)throw new AssertionError("Non-audio overlay");
                         deliver("audio/mpeg");break;
                     case 7:
+                        if(T3.e.position!=0)throw new AssertionError("Auto-resumed");
+                        find("המשך מ־1:35").performClick();
+                        if(T3.e.position!=95000)throw new AssertionError("Resume failed");
+                        if(PlayerPanel.overlay.resume!=null)throw new AssertionError("Stale offer");
+                        PlayerPanel.overlay.offer(0,"1");
+                        if(PlayerPanel.overlay.resume!=null)throw new AssertionError("New song offer");
+                        PlayerPanel.overlay.offer(8000,"1");
+                        PlayerPanel.overlay.resume.getChildAt(0).performClick();
+                        if(T3.e.position!=95000)throw new AssertionError("Dismiss sought");
+                        Log.i(TAG,"Resume tests passed");
                         find("פתיחה באפליקציה");find("03:45");
                         find("מזעור הנגן").performClick();break;
                     case 8:

@@ -82,7 +82,7 @@ final class FloatingPlayer {
         progress.setProgressTintList(ColorStateList.valueOf(MINT));
         timeline.addView(progress,new LinearLayout.LayoutParams(0,px(38),1));total=stamp(timeline);
         progress.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onStartTrackingTouch(SeekBar b){seeking=true;}
+            public void onStartTrackingTouch(SeekBar b){dismissOffer();seeking=true;}
             public void onProgressChanged(SeekBar b,int n,boolean user){
                 if(user)elapsed.setText(time(duration*n/1000));
             }
@@ -137,13 +137,65 @@ final class FloatingPlayer {
             hide();
         }catch(RuntimeException e){Toast.makeText(a,"לא ניתן לפתוח את האפליקציה",0).show();}
     }
+    LinearLayout resume;
+    String resumeId;
+    final Runnable expire=this::dismissOffer;
+    void dismissOffer(){
+        card.removeCallbacks(expire);
+        if(resume!=null)remove(resume);
+        resume=null;
+    }
+    boolean matches(String id){
+        try{return direct?file!=null&&file.ready:id.equals(String.valueOf(get(no(q(),"J0"),"a")));}
+        catch(Exception ignored){return false;}
+    }
+    void offer(long ms,String id){
+        dismissOffer();
+        if(ms<2000||closed||compact||!matches(id))return;
+        try{
+            long length=direct?file.player.getDuration():num(c(),"A");
+            if(length>0&&ms>=length)return;
+            resumeId=id;
+            resume=row(a);
+            resume.setBackground(surface(a,0xff193348,24));
+            resume.setElevation(px(4));
+            TextView close=label(a,"×");
+            close.setContentDescription("סגירת הצעת המשך");
+            close.setTextSize(18);
+            close.setOnClickListener(v->dismissOffer());
+            resume.addView(close,px(36),-1);
+            TextView jump=label(a,"המשך מ־"+time(ms).replaceFirst("^0(?=[0-9]:)",""));
+            jump.setTextDirection(View.TEXT_DIRECTION_RTL);
+            jump.setSingleLine();jump.setTypeface(null,Typeface.BOLD);jump.setTextSize(15);
+            jump.setTextColor(MINT);
+            android.graphics.drawable.Drawable history=a.getDrawable(android.R.drawable.ic_menu_recent_history).mutate();
+            history.setTint(MINT);history.setBounds(0,0,px(18),px(18));
+            jump.setCompoundDrawables(null,null,history,null);jump.setCompoundDrawablePadding(px(7));
+            jump.setPadding(0,0,px(12),0);
+            jump.setOnClickListener(v->{
+                dismissOffer();
+                if(!closed&&overlay==this&&matches(id)){
+                    if(direct)file.seek(ms);else seek("E0",ms);
+                }
+            });
+            resume.addView(jump,-2,-1);
+            WindowManager.LayoutParams w=window(-2,px(36));
+            w.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;
+            w.y=Math.max(0,params.y-px(44));
+            if(params.y<px(44))w.y=params.y+px(196);
+            wm.addView(resume,w);
+            card.postDelayed(expire,4000);
+        }catch(Exception ex){dismissOffer();}
+    }
     void resize(boolean value){
+        dismissOffer();
         compact=value;bubble.setVisibility(value?View.VISIBLE:View.GONE);
         expanded.setVisibility(value?View.GONE:View.VISIBLE);
         int next=cardWidth();params.x+=(params.width-next)/2;params.width=next;
         move(params.x,params.y);
     }
     void move(int x,int y){
+        dismissOffer();
         params.x=Math.max(0,Math.min(x,width()-params.width));
         params.y=Math.max(0,Math.min(y,height()-(compact?px(62):px(188))));
         try{wm.updateViewLayout(card,params);}catch(RuntimeException ex){hide();}
@@ -228,11 +280,12 @@ final class FloatingPlayer {
         }
         if(overlay==this)hide();
     }
-    void close(){closed=true;if(file!=null)file.stopSelf();card.removeCallbacks(refresh);loader.shutdownNow();remove(drop);remove(card);}
+    void close(){closed=true;dismissOffer();if(file!=null)file.stopSelf();card.removeCallbacks(refresh);loader.shutdownNow();remove(drop);remove(card);}
     final Runnable refresh=new Runnable(){public void run(){
         if(closed)return;
         if(!Settings.canDrawOverlays(a)){hide();return;}
         try{
+            if(resume!=null&&!matches(resumeId))dismissOffer();
             Object current=direct?null:no(q(),"J0");
             if(direct)toggle.setText(file.player.isPlaying()?"Ⅱ":"▶");
             if(current!=null&&!current.equals(item)){metadata(current);item=current;}

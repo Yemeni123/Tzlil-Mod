@@ -52,18 +52,8 @@ public final class WholeFolder {
         return null;
     }
     private void pick(Activity a,int code){
-        if(code==TARGET){
-            pending.put(a,this);
-            Destination.tree(a,code,null);
-            return;
-        }
-        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        TreeGrant.prepare(i);
-        if(code==SOURCE&&hint()!=null&&android.os.Build.VERSION.SDK_INT>=26)
-            i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri(STORAGE,hint()));
         pending.put(a,this);
-        try{a.startActivityForResult(i,code);}
-        catch(RuntimeException e){pending.remove(a);message(a,"לא ניתן לפתוח בוחר תיקיות");}
+        Destination.tree(a,code,code==SOURCE&&hint()!=null?DocumentsContract.buildDocumentUri(STORAGE,hint()):null);
     }
     static boolean result(Activity a,int code,int status,Intent data){
         WholeFolder job=pending.remove(a);

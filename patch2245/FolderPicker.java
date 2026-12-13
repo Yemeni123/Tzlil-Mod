@@ -38,6 +38,7 @@ public final class FolderPicker {
         return r.insert(collection,values);
     }
     public static boolean result(Activity a,int code,int status,Intent data){
+        if(code==Destination.BROWSE)return Destination.result(a,status,data);
         if(code==WholeFolder.SOURCE||code==WholeFolder.TARGET)return WholeFolder.result(a,code,status,data);
         if(code==VolumeTransfer.DELETE){
             Toast.makeText(a,status==Activity.RESULT_OK?"העברה הושלמה":"המקור נשאר במקומו",Toast.LENGTH_LONG).show();

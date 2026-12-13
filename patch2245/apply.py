@@ -18,7 +18,11 @@ for method,hook in [('onCreate','attach'),('onDestroy','detach')]:
     assert count==1,method
 svc.write_text(s)
 manifest=base/'AndroidManifest.xml'
-s=manifest.read_text()
+s=manifest.read_text().replace('</queries>', '''
+        <intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/></intent>
+        <intent><action android:name="org.openintents.action.PICK_DIRECTORY"/></intent>
+        <intent><action android:name="android.intent.action.GET_CONTENT"/><data android:mimeType="inode/directory"/></intent>
+    </queries>''')
 if 'android.permission.SYSTEM_ALERT_WINDOW' not in s:
     s=s.replace('<application','<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>\n    <application',1)
 # Separate Android identity; retain original fully qualified Java classes.
@@ -298,3 +302,10 @@ manifest.write_text(manifest.read_text().replace('</application>', '''
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
 </activity>
 </application>'''))
+
+# Keep native queue construction, changing only the initial position of a
+# single item matched to a pending OpenWithActivity playback.
+start_item='invoke-virtual {v3, v4, v2, v6, v7}, Lj2/z;->m(Ljava/util/List;IJ)V'
+patch('H4/L0',start_item,'''invoke-static {v4, v2, v6, v7}, Lcom/tzlil/patch/ExternalAudio;->initial(Ljava/util/List;IJ)J
+    move-result-wide v6
+    '''+start_item)

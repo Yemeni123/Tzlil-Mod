@@ -13,6 +13,16 @@ public final class FilePlayback extends Service {
     MediaPlayer player;
     AudioManager audio;
     boolean ready;
+    android.content.SharedPreferences positions(){return getSharedPreferences("floating_positions",0);}
+    String key(){return java.util.UUID.nameUUIDFromBytes(card.uri.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();}
+    void remember(){
+        if(!ready)return;
+        try{
+            long ms=position();
+            if(ms>=2000&&ms<player.getDuration())positions().edit().putLong(key(),ms).apply();
+            else positions().edit().remove(key()).apply();
+        }catch(IllegalStateException ignored){}
+    }
     final Runnable timeout=()->fail(card);
     final AudioManager.OnAudioFocusChangeListener focus=change->{
         if(change<0&&ready&&player.isPlaying())player.pause();
@@ -46,6 +56,7 @@ public final class FilePlayback extends Service {
             MediaPlayer p=player=new MediaPlayer();
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            p.setOnCompletionListener(mp->{if(mp==player)positions().edit().remove(key()).apply();});
             p.setOnErrorListener((mp,what,extra)->{if(mp==player)fail(target);return true;});
             p.setOnPreparedListener(mp->{
                 if(mp!=player||overlay!=target)return;
@@ -54,6 +65,7 @@ public final class FilePlayback extends Service {
                     ready=true;
                     play();
                     target.show();
+                    target.offer(positions().getLong(key(),0),null);
                     Activity a=target.host.get();
                     if(a!=null&&!a.isFinishing()&&(!a.isTaskRoot()||!a.moveTaskToBack(true)))a.finish();
                 }catch(Exception e){fail(target);}
@@ -82,10 +94,11 @@ public final class FilePlayback extends Service {
     void seek(long ms){if(ready)player.seekTo((int)Math.max(0,Math.min(player.getDuration(),ms)));}
     void toggle(){
         if(!ready)return;
-        try{if(player.isPlaying())player.pause();else play();}catch(Exception e){fail(card);}
+        try{if(player.isPlaying()){player.pause();remember();}else play();}catch(Exception e){fail(card);}
     }
     void release(){
         H.removeCallbacks(timeout);
+        remember();
         ready=false;
         if(player!=null){synchronized(player){player.release();}player=null;}
         if(audio!=null)audio.abandonAudioFocus(focus);
