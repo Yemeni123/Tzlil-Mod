@@ -15,5 +15,15 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-  </application>
+  <activity android:name=".WidgetHost" android:exported="true"/>
+<receiver android:name="com.tzlil.patch.QueueWidget" android:exported="false" android:label="צליל פלוס · תור השמעה">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/plus_queue_info"/>
+</receiver>
+<service android:name="com.tzlil.patch.QueueRows" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+<activity android:name="com.tzlil.patch.QueueWidget$Add" android:exported="false" android:theme="@android:style/Theme.NoDisplay"/>
+<activity android:name="com.tzlil.patch.QueueSettings" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.NoActionBar">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+</activity>
+</application>
 </manifest>

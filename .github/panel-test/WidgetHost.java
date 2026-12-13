@@ -1,0 +1,47 @@
+package com.tzlil.patch;
+
+import android.app.*;
+import android.appwidget.*;
+import android.content.*;
+import android.os.*;
+import android.widget.*;
+import android.view.*;
+import android.util.Log;
+
+public class WidgetHost extends Activity {
+    AppWidgetHost host;
+    int widget;
+    public void onCreate(Bundle b){
+        super.onCreate(b);
+        host=new AppWidgetHost(this,1701);
+        host.startListening();
+        widget=host.allocateAppWidgetId();
+        AppWidgetManager m=AppWidgetManager.getInstance(this);
+        if(!m.bindAppWidgetIdIfAllowed(widget,new ComponentName(this,QueueWidget.class)))
+            throw new AssertionError("Host not bound");
+        AppWidgetHostView view=host.createView(this,widget,m.getAppWidgetInfo(widget));
+        setContentView(view);
+        T3.e.selected=-1;
+        QueueWidget.refresh(this,true);
+        view.postDelayed(()->check(view,12),500);
+    }
+    void check(AppWidgetHostView view,int attempts){
+        ListView list=view.findViewById(QueueWidget.id(this,"list"));
+        if(list==null||list.getChildCount()<2){
+            if(attempts==0)throw new AssertionError("No queue rows");
+            view.postDelayed(()->check(view,attempts-1),500);return;
+        }
+        TextView second=list.getChildAt(1).findViewById(QueueWidget.id(this,"song"));
+        if(!"שיר שני".contentEquals(second.getText()))throw new AssertionError("Wrong title");
+        list.performItemClick(list.getChildAt(1),1,1);
+        view.postDelayed(()->{
+            if(T3.e.selected!=1)throw new AssertionError("Row did not play");
+            Log.i("WidgetCheck","QUEUE OK");
+            view.findViewById(QueueWidget.id(this,"edit")).performClick();
+        },1200);
+    }
+    protected void onDestroy(){
+        if(widget>0)host.deleteAppWidgetId(widget);
+        host.stopListening();super.onDestroy();
+    }
+}

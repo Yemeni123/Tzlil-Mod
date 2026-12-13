@@ -37,7 +37,8 @@ jobs:
           javac -source 8 -target 8 -classpath "$PLATFORM" -d compiled patch2245/*.java .github/panel-test/*.java
           jar cf panel.jar -C compiled .
           "$BT/d8" --min-api 26 --lib "$PLATFORM" panel.jar
-          "$BT/aapt2" link -I "$PLATFORM" --manifest .github/panel-test/AndroidManifest.xml -o test.apk
+          "$BT/aapt2" compile --dir patch2245/res -o resources.zip
+          "$BT/aapt2" link resources.zip -I "$PLATFORM" --manifest .github/panel-test/AndroidManifest.xml -o test.apk
           zip test.apk classes.dex
           keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -dname 'CN=fixture'
           "$BT/apksigner" sign --ks test.jks --ks-pass pass:android test.apk
@@ -69,6 +70,14 @@ jobs:
           adb logcat -d -s ActivityTaskManager:I | grep LockScreenActivity | tail -4 || true
           adb logcat -d -s PanelTest:I TzlilPatch:W AndroidRuntime:E | tail -20
           adb logcat -d -s PanelTest:I | grep -F "focused over keyguard"
+          adb shell input keyevent 82
+          adb shell appwidget grantbind --package com.tzlil.patch --user 0
+          adb shell am start -W -n com.tzlil.patch/.WidgetHost
+          sleep 10
+          adb exec-out screencap -p > settings.png
+          adb logcat -d -s AndroidRuntime:E WidgetCheck:I TzlilPatch:W | tail -35
+          adb logcat -d -s WidgetCheck:I | grep 'QUEUE OK'
+          adb shell dumpsys activity activities | grep -m1 'QueueSettings' > /tmp/settings-check || test -s /tmp/settings-check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
