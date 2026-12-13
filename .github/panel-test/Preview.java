@@ -77,6 +77,11 @@ public class Preview extends android.app.Activity {
                         if(PlayerPanel.unlockEnabled(this))throw new AssertionError("Unlock still enabled");
                         find("סגירה לאחר פתיחת המכשיר").performClick();
                         if(!PlayerPanel.unlockEnabled(this))throw new AssertionError("Unlock still disabled");
+                        android.widget.Switch auth=(android.widget.Switch)find("אימות מערכת בהדלקת המסך");
+                        if(auth.isChecked())throw new AssertionError("Unlock must be opt-in");
+                        auth.performClick();
+                        if(!getSharedPreferences("plus_lock",0).getBoolean("system_auth",false))throw new AssertionError("Missing preference");
+                        auth.performClick();
                         find("טיימר").performClick();break;
                     case 2:
                         find("שעות");find("דקות");find("שניות");find("הפעלה");

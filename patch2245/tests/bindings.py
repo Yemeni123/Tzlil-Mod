@@ -42,3 +42,9 @@ assert 'LH4/z2;->q:LH4/L;' in read('H4/z2')
 assert 'LH4/x2;->J0:Lm5/J;' in read('H4/x2')
 assert 'LH4/N1;-><init>' in read('I4/jc')
 assert '->j(Landroid/content/Intent;)Z' in method('com/tzlil/player/ui/OpenWithActivity','onNewIntent(Landroid/content/Intent;)V')
+auth=lock.split("void offerUnlock(")[1].split("void options(")[0]
+assert auth.count("requestDismissKeyguard(")==1
+assert all(check in auth.split("key.requestDismissKeyguard")[0] for check in
+           ['getBoolean("system_auth",false)', 'key.isDeviceLocked()', 'key.isDeviceSecure()',
+            'key.isKeyguardLocked()', 'requestedThisWake=true', 'a.hasWindowFocus()', 'power.isInteractive()'])
+assert 'disableKeyguard' not in lock+panel

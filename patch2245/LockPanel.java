@@ -160,7 +160,23 @@ final class LockPanel {
         return key!=null&&!key.isDeviceLocked()&&!key.isKeyguardLocked()
             &&unlockEnabled(a);
     }
-    boolean sawLock;
+    boolean sawLock,requestedThisWake;
+    void offerUnlock(KeyguardManager key){
+        android.os.PowerManager power=a.getSystemService(android.os.PowerManager.class);
+        if(power==null||!power.isInteractive()){requestedThisWake=false;return;}
+        if(requestedThisWake||!preferences.getBoolean("system_auth",false)
+                ||!root.isShown()||!a.hasWindowFocus()||android.os.Build.VERSION.SDK_INT<26
+                ||key==null||!key.isKeyguardLocked()||!key.isDeviceSecure()||!key.isDeviceLocked())return;
+        requestedThisWake=true;
+        try{
+            key.requestDismissKeyguard(a,new KeyguardManager.KeyguardDismissCallback(){
+                @Override public void onDismissSucceeded(){
+                    if(!a.isDestroyed()&&!a.isFinishing()&&!key.isDeviceLocked())a.finish();
+                }
+                // Cancellation leaves the controls visible until the next screen wake.
+            });
+        }catch(RuntimeException ex){android.util.Log.w("TzlilPatch","System unlock unavailable",ex);}
+    }
     void options(){
         Dialog dialog=new Dialog(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         ScrollView scroll=new ScrollView(a);LinearLayout box=col(a);scroll.addView(box);
@@ -170,11 +186,16 @@ final class LockPanel {
         Button sleep=button(a,line(a,box),"טיימר",()->{close.run();timer(a);});style(sleep,true);
         button(a,line(a,box),"ערבוב התור",()->{close.run();action("K0");});
         for(String[] setting:new String[][]{{"swipe","החלקה למעלה ולמטה למעבר שיר"},
-                {"unlock","סגירה לאחר פתיחת המכשיר"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"},{"remaining","הצגת הזמן שנותר"}}){
+                {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"},{"remaining","הצגת הזמן שנותר"}}){
+            if(setting[0].equals("system_auth")&&android.os.Build.VERSION.SDK_INT<26)continue;
             Switch toggle=new Switch(a);toggle.setText(setting[1]);toggle.setTextColor(FG);toggle.setTextSize(14);
             toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("swipe")||setting[0].equals("unlock")));
             toggle.setOnCheckedChangeListener((v,on)->{preferences.edit().putBoolean(setting[0],on).apply();applySettings();});
             box.addView(toggle,-1,px(48));
+            if(setting[0].equals("system_auth")){
+                TextView hint=label(a,"Android יציע טביעת אצבע או קוד. חזרה תחזיר לנגן.");
+                hint.setTextSize(12);box.addView(hint,-1,-2);
+            }
         }
         button(a,line(a,box),"סגירה",close);
         dialog.setContentView(scroll);dialog.show();
@@ -215,6 +236,7 @@ final class LockPanel {
         public void run(){
             if(a.isDestroyed()||a.isFinishing()||!root.isAttachedToWindow())return;
             KeyguardManager key=a.getSystemService(KeyguardManager.class);
+            offerUnlock(key);
             if(key!=null&&key.isKeyguardLocked())sawLock=true;
             else if(sawLock&&autoClose(a)){a.finish();return;}
             else sawLock=false;
