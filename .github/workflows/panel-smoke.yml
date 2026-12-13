@@ -60,6 +60,14 @@ jobs:
             adb logcat -d -s PanelTest:I | grep -F "tile paused=$state"
           done
           adb shell cmd statusbar collapse
+          adb shell appwidget grantbind --package com.tzlil.patch --user 0
+          adb shell am start -W -n com.tzlil.patch/.WidgetHost
+          sleep 10
+          adb exec-out screencap -p > settings.png
+          adb logcat -d -s AndroidRuntime:E WidgetCheck:I TzlilPatch:W | tail -35
+          adb logcat -d -s WidgetCheck:I | grep 'QUEUE OK'
+          adb shell dumpsys activity activities | grep -m1 'QueueSettings' > /tmp/settings-check || test -s /tmp/settings-check
+          adb shell input keyevent 3
           adb shell locksettings set-disabled false
           adb shell am startservice -n com.tzlil.patch/.TestPlayback -a locktest
           adb shell input keyevent 3
@@ -71,13 +79,6 @@ jobs:
           adb logcat -d -s PanelTest:I TzlilPatch:W AndroidRuntime:E | tail -20
           adb logcat -d -s PanelTest:I | grep -F "focused over keyguard"
           adb shell input keyevent 82
-          adb shell appwidget grantbind --package com.tzlil.patch --user 0
-          adb shell am start -W -n com.tzlil.patch/.WidgetHost
-          sleep 10
-          adb exec-out screencap -p > settings.png
-          adb logcat -d -s AndroidRuntime:E WidgetCheck:I TzlilPatch:W | tail -35
-          adb logcat -d -s WidgetCheck:I | grep 'QUEUE OK'
-          adb shell dumpsys activity activities | grep -m1 'QueueSettings' > /tmp/settings-check || test -s /tmp/settings-check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
