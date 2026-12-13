@@ -54,7 +54,7 @@ public final class WholeFolder {
     private void pick(Activity a,int code){
         if(code==TARGET){
             pending.put(a,this);
-            Destination.choose(a,code);
+            Destination.tree(a,code,null);
             return;
         }
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);

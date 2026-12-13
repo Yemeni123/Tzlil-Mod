@@ -284,3 +284,10 @@ text+="""
 .end method
 """
 menu.write_text(text)
+
+# Allow resolution of the system picker on Android 11+ without broad package visibility.
+s=manifest.read_text()
+assert s.count('</queries>')==1
+manifest.write_text(s.replace('</queries>', '''<intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/></intent>
+<intent><action android:name="android.intent.action.GET_CONTENT"/><data android:mimeType="*/*"/></intent>
+</queries>'''))

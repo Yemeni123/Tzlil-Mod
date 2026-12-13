@@ -25,7 +25,7 @@ public final class FolderPicker {
         pending.put(a,request);
         a.getWindow().getDecorView().post(()->{
             if(a.isDestroyed()||a.isFinishing()){pending.remove(a);return;}
-            Destination.choose(a,REQUEST);
+            Destination.browse(a,REQUEST);
         });
     }
     public static Uri insert(android.content.ContentResolver r,Uri collection,android.content.ContentValues values){
