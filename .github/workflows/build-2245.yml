@@ -37,6 +37,8 @@ jobs:
           java -ea -cp timer-tests com.tzlil.patch.TimerTest
           javac -d timer-tests patch2245/FolderPath.java patch2245/tests/FolderTest.java
           java -ea -cp timer-tests com.tzlil.patch.FolderTest
+          javac -d timer-tests patch2245/StreamCheck.java patch2245/tests/StreamTest.java
+          java -ea -cp timer-tests com.tzlil.patch.StreamTest
           wait "$hooks"
       - name: Compile native panel and rebuild
         run: |

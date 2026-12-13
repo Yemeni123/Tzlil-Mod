@@ -261,3 +261,37 @@ patch("I4/V2","move/from16 v12, v18\n\n    .line 1773\n    .line 1774\n    move-
     xor-int/lit8 v12, v12, 0x1
     move-object/from16 v18, v23
     """)
+
+# Same-volume card copies use the existing worker with the selected collection.
+patch('I4/X','invoke-virtual {v4, v5, v9}, Landroid/content/ContentResolver;->insert(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;',
+      'invoke-static {v4, v5, v9}, Lcom/tzlil/patch/FolderPicker;->insert(Landroid/content/ContentResolver;Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;')
+# Add two native menu rows alongside the folder-only rename action.
+menu=next(base.glob('smali*/I4/r7.smali'))
+text=menu.read_text()
+start=text.index('const-string v16, "renameFolder"')
+pos=text.index('\n',text.index('invoke-static/range {v12 .. v22}, LI4/r7;->h(',start))
+text=text[:pos]+'''
+    invoke-static {v0, v5}, LI4/r7;->plusFolders(LI4/r7;Lg0/s;)V'''+text[pos:]
+text+="""
+.method private static plusFolders(LI4/r7;Lg0/s;)V
+    .locals 5
+    const/4 v3, 0x0
+    invoke-static {}, LT3/e;->z()LF0/f;
+    move-result-object v0
+    const-string v1, "העתקת התיקייה כולה…"
+    invoke-static {p0, v3}, Lcom/tzlil/patch/WholeFolder;->action(Ljava/lang/Object;Z)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, LY4/a;
+    invoke-static {v0, v1, v2, p1, v3}, LI4/ga;->i(LF0/f;Ljava/lang/String;LY4/a;Lg0/s;I)V
+    invoke-static {}, LM4/J;->v()LF0/f;
+    move-result-object v0
+    const-string v1, "העברת התיקייה כולה…"
+    const/4 v4, 0x1
+    invoke-static {p0, v4}, Lcom/tzlil/patch/WholeFolder;->action(Ljava/lang/Object;Z)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, LY4/a;
+    invoke-static {v0, v1, v2, p1, v3}, LI4/ga;->i(LF0/f;Ljava/lang/String;LY4/a;Lg0/s;I)V
+    return-void
+.end method
+"""
+menu.write_text(text)
