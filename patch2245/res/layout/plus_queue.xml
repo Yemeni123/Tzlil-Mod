@@ -9,11 +9,11 @@
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="40dp">
 <TextView android:id="@+id/pq_fav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="20sp" android:textColor="#ffffff" android:text="♡" android:contentDescription="מועדפים"/>
-<TextView android:id="@+id/pq_back" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="14sp" android:textColor="#ffffff" android:text="−10" android:contentDescription="חזרה עשר שניות"/>
 <TextView android:id="@+id/pq_prev" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="20sp" android:textColor="#ffffff" android:text="|◀" android:contentDescription="הקודם"/>
+<TextView android:id="@+id/pq_back" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="14sp" android:textColor="#ffffff" android:text="−10" android:contentDescription="חזרה עשר שניות"/>
 <TextView android:id="@+id/pq_play" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="20sp" android:textColor="#ffffff" android:text="▶" android:contentDescription="הפעלה"/>
-<TextView android:id="@+id/pq_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="20sp" android:textColor="#ffffff" android:text="▶|" android:contentDescription="הבא"/>
 <TextView android:id="@+id/pq_forward" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="14sp" android:textColor="#ffffff" android:text="+10" android:contentDescription="קדימה עשר שניות"/>
+<TextView android:id="@+id/pq_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="20sp" android:textColor="#ffffff" android:text="▶|" android:contentDescription="הבא"/>
 <TextView android:id="@+id/pq_add" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="20sp" android:textColor="#ffffff" android:text="≡+" android:contentDescription="הוספה לרשימת השמעה"/>
  </LinearLayout>
  <TextView android:id="@+id/pq_count" android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center" android:textSize="13sp" android:textColor="#84ead1" android:text="התור הנוכחי"/>

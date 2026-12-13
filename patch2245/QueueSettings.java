@@ -30,7 +30,8 @@ public final class QueueSettings extends Activity {
         sample.setText((toggles.get(style+"art")?"♫   ":"")+name);
         sample.setSingleLine(true);
         boolean jump=style!=0&&toggles.get(style+"jump");
-        controls.setText((toggles.get(style+"fav")?"♡   ":"")+(jump?"−10   ":"")+"|◀    ▶    ▶|"+(jump?"   +10":"")+(toggles.get(style+"add")?"   ≡+":""));
+        controls.setTextDirection(View.TEXT_DIRECTION_LTR);
+        controls.setText((toggles.get(style+"fav")?"♡  ":"")+"|◀  "+(jump?"−10  ":"")+"▶"+(jump?"  +10":"")+"  ▶|"+(toggles.get(style+"add")?"  ≡+":""));
         controls.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         queueLine.setVisibility(style==2?View.VISIBLE:View.GONE);
         for(TextView v:new TextView[]{sample,controls,queueLine})v.setTextColor(fg);
@@ -54,7 +55,7 @@ public final class QueueSettings extends Activity {
         if(info==null||!new ComponentName(this,QueueWidget.class).equals(info.provider)){finish();return;}
         SharedPreferences p=prefs(this,widget);
         theme=p.getInt("theme",1);style=p.getInt("style",2);alpha=p.getInt("alpha",8);
-        for(int s=0;s<3;s++)for(String key:KEYS)toggles.put(s+key,p.getBoolean(s+key,!key.equals("jump")));
+        for(int s=0;s<3;s++)for(String key:KEYS)toggles.put(s+key,p.getBoolean(s+key,true));
         ScrollView scroll=new ScrollView(this);
         body=col(this);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int pad=dp(this,14);body.setPadding(pad,pad,pad,pad);scroll.addView(body);

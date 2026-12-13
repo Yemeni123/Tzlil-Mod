@@ -16,7 +16,15 @@ public final class QueueWidget extends AppWidgetProvider {
     static final String ID=AppWidgetManager.EXTRA_APPWIDGET_ID;
     static final int FLAGS=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
     static SharedPreferences prefs(Context a,int id){return a.getSharedPreferences("plus_queue_"+id,0);}
-    static int res(Context a,String type,String key){return a.getResources().getIdentifier(key,type,a.getPackageName());}
+    static int res(Context a,String type,String key){
+        // apktool changes the manifest ID only. Resolve against the installed resource table.
+        android.content.res.Resources r=a.getResources();
+        int icon=a.getApplicationInfo().icon;
+        String owner=icon!=0?r.getResourcePackageName(icon):a.getPackageName();
+        int value=r.getIdentifier(key,type,owner);
+        if(value==0)value=r.getIdentifier(key,type,"com.tzlil.player");
+        return value;
+    }
     static int id(Context a,String key){return res(a,"id","pq_"+key);}
     static int[] widgets(Context a){return AppWidgetManager.getInstance(a).getAppWidgetIds(new ComponentName(a,QueueWidget.class));}
     static Object track(int index)throws Exception{return call(q(),"U0",new Class[]{int.class},index);}
@@ -124,7 +132,7 @@ public final class QueueWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(id(a,key),button(a,widget,key));
         for(String key:new String[]{"art","add","fav","back","forward"}){
             boolean jump=key.equals("back")||key.equals("forward");
-            boolean show=jump?style!=0&&p.getBoolean(style+"jump",false):p.getBoolean(style+key,true);
+            boolean show=jump?style!=0&&p.getBoolean(style+"jump",true):p.getBoolean(style+key,true);
             v.setViewVisibility(id(a,key),show?View.VISIBLE:View.GONE);
         }
         if(art!=null)v.setImageViewBitmap(id(a,"art"),art);

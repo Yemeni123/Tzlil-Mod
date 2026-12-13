@@ -27,32 +27,22 @@ final class Destination {
         return false;
     }
     static void tree(Activity a,int code,Uri hint){
-        Intent tree=treeIntent(hint);
+        if(code==WholeFolder.SOURCE){confirm(a,code,hint);return;}
+        // DocumentsUI lists external apps in GET_CONTENT mode only.
         PackageManager pm=a.getPackageManager();
-        Set<String> seen=new HashSet<>();
-        seen.add(a.getPackageName());
-        for(ResolveInfo r:pm.queryIntentActivities(tree,PackageManager.MATCH_DEFAULT_ONLY))
-            seen.add(r.activityInfo.packageName);
-        int nativeCount=seen.size()-1;
-        ArrayList<Intent> extra=new ArrayList<>();
-        for(Intent pick:new Intent[]{new Intent("org.openintents.action.PICK_DIRECTORY"),
-                new Intent("com.estrongs.action.PICK_DIRECTORY"),
-                new Intent(Intent.ACTION_GET_CONTENT).setType(DocumentsContract.Document.MIME_TYPE_DIR),
-                new Intent(Intent.ACTION_GET_CONTENT).setType("resource/folder"),
-                new Intent(Intent.ACTION_GET_CONTENT).setType("inode/directory")}){
-            for(ResolveInfo r:pm.queryIntentActivities(pick,PackageManager.MATCH_DEFAULT_ONLY|PackageManager.GET_RESOLVED_FILTER)){
-                if(pick.getType()!=null&&!directoryFilter(r.filter,pick.getType()))continue;
-                ActivityInfo info=r.activityInfo;
-                if(!info.exported||!seen.add(info.packageName)||extra.size()>=2)continue;
-                extra.add(new Intent(pick).setClassName(info.packageName,info.name));
-            }
+        Intent browse=new Intent(Intent.ACTION_GET_CONTENT).setType("*/*")
+            .addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        for(ResolveInfo r:pm.queryIntentActivities(treeIntent(null),PackageManager.MATCH_DEFAULT_ONLY)){
+            String pkg=r.activityInfo.packageName;
+            if(!pkg.endsWith(".documentsui")||(r.activityInfo.applicationInfo.flags&ApplicationInfo.FLAG_SYSTEM)==0)continue;
+            try{
+                requests.put(a,code);
+                Toast.makeText(a,"בחרו קובץ בתיקיית היעד, או חזרו לבחירת תיקייה ישירה",Toast.LENGTH_LONG).show();
+                a.startActivityForResult(browse.setPackage(pkg),BROWSE);
+                return;
+            }catch(RuntimeException ignored){requests.remove(a);}
         }
-        if(nativeCount<=1&&extra.isEmpty()){confirm(a,code,hint);return;}
-        Intent choose=Intent.createChooser(tree,"בחירת תיקייה באמצעות");
-        if(!extra.isEmpty())choose.putExtra(Intent.EXTRA_INITIAL_INTENTS,extra.toArray(new Intent[0]));
-        requests.put(a,code);
-        try{a.startActivityForResult(choose,BROWSE);}
-        catch(RuntimeException e){requests.remove(a);confirm(a,code,hint);}
+        confirm(a,code,hint);
     }
     // Third-party paths are navigation hints only. Require a real tree grant.
     static Uri hint(Uri u){
@@ -71,13 +61,31 @@ final class Destination {
         Integer code=requests.remove(a);
         if(code==null)return true;
         Uri u=data==null?null:data.getData();
-        if(status!=Activity.RESULT_OK||u==null)return FolderPicker.result(a,code,Activity.RESULT_CANCELED,null);
+        if(status!=Activity.RESULT_OK||u==null){
+            new android.app.AlertDialog.Builder(a).setTitle("בחירת תיקיית יעד")
+                .setMessage("אפשר לבחור ישירות גם תיקייה ריקה.")
+                .setPositiveButton("בחירת תיקייה",(d,w)->confirm(a,code,null))
+                .setNegativeButton("ביטול",(d,w)->FolderPicker.result(a,code,Activity.RESULT_CANCELED,null))
+                .setOnCancelListener(d->FolderPicker.result(a,code,Activity.RESULT_CANCELED,null)).show();
+            return true;
+        }
         Uri initial=null;
         try{
             int rw=Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
             if(STORAGE.equals(u.getAuthority())&&DocumentsContract.isTreeUri(u)&&u.getPathSegments().size()==2
                 &&(data.getFlags()&rw)==rw)return FolderPicker.result(a,code,status,data);
-            initial=hint(u);
+            if(Build.VERSION.SDK_INT>=26&&"media".equals(u.getAuthority()))
+                u=android.provider.MediaStore.getDocumentUri(a,u);
+            Uri doc=u==null?null:hint(u);
+            if(doc!=null){
+                String id=DocumentsContract.getDocumentId(doc);
+                int colon=id.indexOf(':');
+                if(colon>0){
+                    int slash=id.lastIndexOf('/');
+                    String parent=id.substring(0,slash>colon?slash:colon+1);
+                    initial=DocumentsContract.buildDocumentUri(STORAGE,parent);
+                }
+            }
         }catch(RuntimeException ignored){}
         Toast.makeText(a,"בחרו את התיקייה ואשרו גישה באנדרואיד",Toast.LENGTH_SHORT).show();
         confirm(a,code,initial);
