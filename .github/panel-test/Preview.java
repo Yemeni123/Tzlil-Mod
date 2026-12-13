@@ -56,7 +56,8 @@ public class Preview extends android.app.Activity {
     void swipe(int sign){
         long t=android.os.SystemClock.uptimeMillis();
         View root=find("תור השמעה");
-        while(!(root instanceof android.widget.FrameLayout))root=(View)root.getParent();
+        while(!(root instanceof android.widget.ScrollView))root=(View)root.getParent();
+        root=(View)root.getParent();
         for(int i=0;i<3;i++){
             android.view.MotionEvent event=android.view.MotionEvent.obtain(t,t+30*i,
                 i==0?0:i==1?2:1,200,370+sign*150*Math.min(i,1),0);
