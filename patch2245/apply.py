@@ -197,9 +197,17 @@ patch('I4/jc',anchor,anchor+'''
     :plus_library''')
 s=manifest.read_text()
 assert 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' in s
-(base/'res/drawable/plus_qs.xml').write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-<path android:fillColor="#FFFFFFFF" android:pathData="M10,3h10v4h-7v10a5,5 0,1 1,-3 -4.58Z M18,11h2v3h3v2h-3v3h-2v-3h-3v-2h3Z"/>
-</vector>""")
+# Android supplies the tint. Cut the disk out so the plus stays visible.
+note,bars,disk,plus=re.findall(r'android:pathData="([^"]+)"',icon.read_text())
+icon.with_name("plus_qs.xml").write_text(f"""<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="58" android:viewportHeight="58">
+<group android:translateX="-24" android:translateY="-27">
+<path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="{note}{disk}"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="{bars}{plus}"/>
+</group></vector>""")
+aliases=base/'res/values/drawables.xml'
+old='name="media3_notification_small_icon">@drawable/media3_icon_circular_play'
+assert aliases.read_text().count(old)==1
+aliases.write_text(aliases.read_text().replace(old,'name="media3_notification_small_icon">@drawable/plus_qs'))
 launcher='<action android:name="android.intent.action.MAIN"/>'
 assert launcher in s
 s=s.replace(launcher,'<action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter><intent-filter>'+launcher,1)
@@ -230,3 +238,26 @@ end=pager.index('.end method',start)
 edge=re.search(r'invoke-static/range \{p15 \.\. p15\}, Lx/A0;->a\(Lg0/s;\)Lx/t;[\s.\w]*?move-result-object v18',pager[start:end])
 assert edge
 patch('M4/E',edge[0],edge[0]+'\n    const/16 v18, 0x0')
+
+# Replace only the copy/move dialog. v19 holds the original selection callback.
+patch('I4/ga','invoke-static/range {v3 .. v9}, LI4/ga;->j(Ljava/lang/String;LY4/a;LY4/e;Lo0/d;Lg0/s;II)V',
+      '''move-object/from16 v5, v19
+    invoke-static {v5, v4}, Lcom/tzlil/patch/FolderPicker;->open(Ljava/lang/Object;Ljava/lang/Object;)V''')
+activityResult='.method public final onActivityResult(IILandroid/content/Intent;)V\n    .locals 1'
+patch('d/m',activityResult,activityResult+'''
+    invoke-static {p0, p1, p2, p3}, Lcom/tzlil/patch/FolderPicker;->result(Landroid/app/Activity;IILandroid/content/Intent;)Z
+    move-result v0
+    if-eqz v0, :plus_other_result
+    return-void
+    :plus_other_result''')
+
+# Keep one adjacent page composed throughout a gesture, instead of switching
+# between zero and one after a delayed effect. Respect reduced motion.
+patch("I4/V2","move/from16 v12, v18\n\n    .line 1773\n    .line 1774\n    move-object/from16 v18, v23","""invoke-interface {v1}, Lg0/W0;->getValue()Ljava/lang/Object;
+    move-result-object v12
+    check-cast v12, LF4/c3;
+    invoke-virtual {v12}, LF4/c3;->r2()Z
+    move-result v12
+    xor-int/lit8 v12, v12, 0x1
+    move-object/from16 v18, v23
+    """)

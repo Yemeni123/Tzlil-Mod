@@ -39,7 +39,7 @@ public final class FilePlayback extends Service {
                     new NotificationChannel("plus_file","נגן קבצים",NotificationManager.IMPORTANCE_LOW));
                 b=new Notification.Builder(this,"plus_file");
             }else b=new Notification.Builder(this);
-            startForeground(224507,b.setSmallIcon(android.R.drawable.ic_media_play)
+            startForeground(224507,b.setSmallIcon(getResources().getIdentifier("plus_qs","drawable",getPackageName()))
                 .setContentTitle("צליל פלוס · נגן צף").setOnlyAlertOnce(true).build());
             audio=getSystemService(AudioManager.class);
             MediaPlayer p=player=new MediaPlayer();

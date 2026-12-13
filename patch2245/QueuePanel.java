@@ -31,6 +31,11 @@ final class QueuePanel extends BaseAdapter implements Runnable {
         close.setTextColor(MINT);
         close.setOnClickListener(v->dialog.dismiss());
         header.addView(close,dp(a,60),dp(a,44));
+        TextView shuffle=label(a,"ערבוב");
+        shuffle.setTextColor(MINT);
+        shuffle.setContentDescription("ערבוב התור");
+        shuffle.setOnClickListener(v->action("K0"));
+        header.addView(shuffle,dp(a,62),dp(a,44));
         query=new EditText(a);
         query.setSingleLine();query.setHint("חיפוש בתור");
         query.setContentDescription("חיפוש בתור");

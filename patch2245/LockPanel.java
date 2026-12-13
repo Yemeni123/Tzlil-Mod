@@ -234,7 +234,6 @@ final class LockPanel {
         TextView heading=label(a,"אפשרויות השמעה");heading.setTextSize(18);box.addView(heading,-1,px(44));
         Runnable close=dialog::dismiss;
         Button sleep=button(a,line(a,box),"טיימר",()->{close.run();timer(a);});style(sleep,true);
-        button(a,line(a,box),"ערבוב התור",()->{close.run();action("K0");});
         for(String[] setting:new String[][]{{"swipe","החלקה למעלה ולמטה למעבר שיר"},
                 {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"}}){
             if(setting[0].equals("system_auth")&&android.os.Build.VERSION.SDK_INT<26)continue;

@@ -169,6 +169,7 @@ public final class PlayerPanel {
   }
   static FloatingPlayer overlay;
   public static void mainResumed(Activity a){
+    FolderPicker.host=new java.lang.ref.WeakReference<>(a);
     ExternalAudio.cancel();
     hide();
   }

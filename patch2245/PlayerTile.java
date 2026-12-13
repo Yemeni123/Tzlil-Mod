@@ -17,6 +17,8 @@ public final class PlayerTile extends TileService {
             int state=active?Tile.STATE_ACTIVE:Tile.STATE_INACTIVE;
             if(last!=state){
                 tile.setState(state);
+                int icon=getResources().getIdentifier("plus_qs","drawable",getPackageName());
+                if(icon!=0)tile.setIcon(android.graphics.drawable.Icon.createWithResource(PlayerTile.this,icon));
                 tile.setContentDescription(active?"צליל פלוס, השהיה":"צליל פלוס, הפעלה");
                 tile.updateTile();
                 last=state;

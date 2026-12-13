@@ -35,6 +35,8 @@ jobs:
           PLUS_VERSION_CODE=$((160+GITHUB_RUN_NUMBER)) python3 patch2245/apply.py & hooks=$!
           javac -d timer-tests patch2245/TimerRules.java patch2245/tests/TimerTest.java
           java -ea -cp timer-tests com.tzlil.patch.TimerTest
+          javac -d timer-tests patch2245/FolderPath.java patch2245/tests/FolderTest.java
+          java -ea -cp timer-tests com.tzlil.patch.FolderTest
           wait "$hooks"
       - name: Compile native panel and rebuild
         run: |
