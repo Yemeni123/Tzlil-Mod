@@ -9,6 +9,7 @@ public class e {
         public void h0(c2.W w){observer=w;}
         public void M0(c2.W w){observer=null;}
         public int c(){return 3;}
+        public void f(){paused=true;}
         public boolean E(){return !paused;}
         public boolean O(){return !paused;}
         public Object o0(){return song;}

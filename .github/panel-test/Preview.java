@@ -64,6 +64,11 @@ public class Preview extends android.app.Activity {
             root.dispatchTouchEvent(event);event.recycle();
         }
     }
+    void touch(View handle,int action,float x,float y){
+        long now=android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent e=android.view.MotionEvent.obtain(now,now,action,x,y,0);
+        handle.dispatchTouchEvent(e);e.recycle();
+    }
     void check(int step){
         PlayerPanel.H.postDelayed(()->{
             try {
@@ -132,12 +137,36 @@ public class Preview extends android.app.Activity {
                         find("פתיחה באפליקציה").performClick();break;
                     case 10:
                         if(popup||PlayerPanel.overlay!=null||!returned)throw new AssertionError("Return failed");
+                        if(T3.e.paused)throw new AssertionError("Handoff interrupted");
+                        if(!PlayerPanel.showExternal())throw new AssertionError("No overlay");
+                        break;
+                    case 11:
+                        find("סגירת הנגן הצף").performClick();
+                        if(!T3.e.paused||PlayerPanel.overlay!=null)throw new AssertionError("Close did not pause");
+                        T3.e.paused=false;
+                        if(!PlayerPanel.showExternal())throw new AssertionError("No overlay");
+                        PlayerPanel.overlay.resize(true);
+                        break;
+                    case 12:
+                        if(T3.e.paused)throw new AssertionError("Minimize interrupted");
+                        touch(PlayerPanel.overlay.bubble,0,20,20);
+                        touch(PlayerPanel.overlay.bubble,2,140,260);
+                        break;
+                    case 13:
+                        FloatingPlayer drag=PlayerPanel.overlay;
+                        int[] xy=new int[2];drag.drop.getLocationOnScreen(xy);
+                        touch(drag.bubble,1,xy[0]+drag.drop.getWidth()/2,xy[1]+drag.drop.getHeight()/2);
+                        if(!T3.e.paused||PlayerPanel.overlay!=null)throw new AssertionError("Drag did not pause");
+                        T3.e.paused=false;
+                        drag.dismissByUser();
+                        if(T3.e.paused)throw new AssertionError("Stale overlay");
+                        Log.i(TAG,"Close, drag, minimize and handoff OK");
                         android.net.Uri u=android.net.Uri.parse("content://com.tzlil.patch.fixture/tone.wav");
                         ExternalAudio.received(this,new android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(u,"audio/wav"));
                         ExternalAudio.route(this);
                         if(!ExternalAudio.outsideLibrary(this,u,"tone.wav"))throw new AssertionError("No route");
                         break;
-                    case 11:
+                    case 14:
                         find("tone.wav");find("קובץ מחוץ לספרייה");
                         FloatingPlayer card=PlayerPanel.overlay;
                         if(card.open.isShown()||!card.file.player.isPlaying()||card.file.position()<1)throw new AssertionError("Not playing");
@@ -146,7 +175,13 @@ public class Preview extends android.app.Activity {
                         card.file.seek(10000);break;
                     default:
                         if(PlayerPanel.overlay.file.position()<9000)throw new AssertionError("Seek failed");
-                        PlayerPanel.hide();
+                        FloatingPlayer direct=PlayerPanel.overlay;
+                        direct.toggle.performClick();
+                        FilePlayback file=direct.file;
+                        if(!file.player.isPlaying())throw new AssertionError("No direct audio");
+                        find("סגירת הנגן הצף").performClick();
+                        if(PlayerPanel.overlay!=null||file.player.isPlaying())throw new AssertionError("Direct audio survived close");
+                        T3.e.paused=false;
                         Log.i(TAG,"PASSED");return;
                 }
                 check(step+1);

@@ -74,7 +74,7 @@ final class FloatingPlayer {
         artist=caption(titles,12,0xffbdd7e2);
         drag(titles,this::launch);
         mini(header,"−","מזעור",()->resize(true));
-        mini(header,"×","סגירת הנגן הצף",PlayerPanel::hide);
+        mini(header,"×","סגירת הנגן הצף",this::dismissByUser);
         LinearLayout timeline=lineRow(expanded);timeline.setGravity(Gravity.CENTER_VERTICAL);
         elapsed=stamp(timeline);progress=new SeekBar(a);
         progress.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);progress.setMax(1000);
@@ -183,7 +183,7 @@ final class FloatingPlayer {
                 }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
                     boolean dismiss=moving&&hit(e);remove(drop);
                     if(action==MotionEvent.ACTION_UP){
-                        if(dismiss)hide();else if(!moving)v.performClick();
+                        if(dismiss)dismissByUser();else if(!moving)v.performClick();
                     }
                 }
                 return true;
@@ -208,6 +208,25 @@ final class FloatingPlayer {
             expanded.setVisibility(View.VISIBLE);
         }
         card.post(refresh);
+    }
+    // Only deliberate dismissal owns playback. Handoff and lifecycle cleanup use hide().
+    void dismissByUser(){
+        if(closed||overlay!=this)return;
+        try{
+            if(direct){
+                if(file!=null&&file.card==this&&file.ready)file.player.pause();
+            }else{
+                // Idempotent pause also clears playWhenReady during buffering.
+                no(q(),"f");
+            }
+        }catch(Exception e){
+            android.util.Log.w("TzlilPatch","Could not pause floating playback",e);
+            if(!direct){
+                Toast.makeText(a,"לא ניתן להשהות את השיר",Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        if(overlay==this)hide();
     }
     void close(){closed=true;if(file!=null)file.stopSelf();card.removeCallbacks(refresh);loader.shutdownNow();remove(drop);remove(card);}
     final Runnable refresh=new Runnable(){public void run(){
