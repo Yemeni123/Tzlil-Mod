@@ -36,7 +36,14 @@ public class WidgetHost extends Activity {
         }
         TextView second=list.getChildAt(1).findViewById(QueueWidget.id(this,"song"));
         if(!"שיר שני".contentEquals(second.getText()))throw new AssertionError("Wrong title");
-        list.performItemClick(list.getChildAt(1),1,1);
+        // Exercise touch dispatch on the rendered row, including nested click targets.
+        View row=list.getChildAt(1);
+        long now=SystemClock.uptimeMillis();
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+            MotionEvent e=MotionEvent.obtain(now,now+action*60,action,row.getWidth()/2f,row.getTop()+row.getHeight()/2f,0);
+            list.dispatchTouchEvent(e);
+            e.recycle();
+        }
         view.postDelayed(()->{
             if(T3.e.selected!=1)throw new AssertionError("Row did not play");
             Log.i("WidgetCheck","QUEUE OK");
