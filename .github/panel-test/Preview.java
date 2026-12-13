@@ -147,7 +147,13 @@ public class Preview extends android.app.Activity {
                         find("פתיחה באפליקציה");find("03:45");
                         find("מזעור הנגן").performClick();break;
                     case 8:
-                        find("הרחבת הנגן הצף").performClick();break;
+                        FloatingPlayer mini=PlayerPanel.overlay;
+                        if(mini.params.x+mini.params.width<mini.width()-mini.px(8)||mini.params.y>mini.height()/6)
+                            throw new AssertionError("Bubble not docked");
+                        find("הרחבת הנגן הצף").performClick();
+                        if(mini.params.x!=mini.expandedX||mini.params.y!=mini.expandedY)
+                            throw new AssertionError("Expanded position lost");
+                        Log.i(TAG,"Bubble dock and restore OK");break;
                     case 9:
                         find("פתיחה באפליקציה").performClick();break;
                     case 10:

@@ -187,12 +187,17 @@ final class FloatingPlayer {
             card.postDelayed(expire,4000);
         }catch(Exception ex){dismissOffer();}
     }
+    int expandedX,expandedY;
     void resize(boolean value){
         dismissOffer();
+        boolean changing=compact!=value;
+        if(changing&&value){expandedX=params.x;expandedY=params.y;}
         compact=value;bubble.setVisibility(value?View.VISIBLE:View.GONE);
         expanded.setVisibility(value?View.GONE:View.VISIBLE);
-        int next=cardWidth();params.x+=(params.width-next)/2;params.width=next;
-        move(params.x,params.y);
+        params.width=cardWidth();
+        if(changing&&value)move(width()-params.width-px(6),Math.min(px(64),height()/8));
+        else if(changing)move(expandedX,expandedY);
+        else move(params.x,params.y);
     }
     void move(int x,int y){
         dismissOffer();
