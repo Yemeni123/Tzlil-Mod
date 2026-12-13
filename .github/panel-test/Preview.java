@@ -61,6 +61,9 @@ public class Preview extends android.app.Activity {
                     case -2: ((TextView)find("חיפוש בתור")).setText("שני");break;
                     case -1: find("שיר שני").performClick();break;
                     case 0:
+                        find("03:45").performClick();
+                        find("−02:10").performClick();
+                        find("03:45");
                         if(T3.e.selected!=1)throw new AssertionError("Wrong queue action");
                         find("שיר לדוגמה");
                         float last=-1;
@@ -73,6 +76,8 @@ public class Preview extends android.app.Activity {
                         find("מילים");find("תור השמעה");find("מועדפים");find("האלבום");
                         find("אפשרויות").performClick();break;
                     case 1:
+                        for(View root:android.view.inspector.WindowInspector.getGlobalWindowViews())
+                            if(match(root,"הצגת הזמן שנותר")!=null)throw new AssertionError("Duplicate setting");
                         find("סגירה לאחר פתיחת המכשיר").performClick();
                         if(PlayerPanel.unlockEnabled(this))throw new AssertionError("Unlock still enabled");
                         find("סגירה לאחר פתיחת המכשיר").performClick();

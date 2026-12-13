@@ -25,7 +25,7 @@ final class LockPanel {
     TextView titleView, artist, album, play, heart, elapsed, total, more;
     Object last, draggingItem;
     boolean dragging;
-    long duration;
+    long duration,displayedPosition;
     int px(int d){return dp(a,d);}
     LockPanel(Activity activity){
         a=activity;preferences=a.getSharedPreferences("plus_lock",Context.MODE_PRIVATE);
@@ -106,7 +106,7 @@ final class LockPanel {
         seekBar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);seekBar.setMax(1000);
         seekBar.setThumbTintList(ColorStateList.valueOf(FG));seekBar.setProgressTintList(ColorStateList.valueOf(FG));
         progress.addView(seekBar,new LinearLayout.LayoutParams(0,-1,1));progress.addView(total,px(50),-1);
-        total.setOnClickListener(v->flip("remaining",false));
+        total.setOnClickListener(v->{flip("remaining",false);times(displayedPosition);});
         total.setContentDescription("משך השיר או זמן שנותר");
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar bar){dragging=true;draggingItem=last;}
@@ -141,6 +141,7 @@ final class LockPanel {
     }
     void message(String s){Toast.makeText(a,s,Toast.LENGTH_SHORT).show();}
     void times(long position){
+        displayedPosition=position;
         elapsed.setText(time(position));
         total.setText(preferences.getBoolean("remaining",false)?"−"+time(duration-position):time(duration));
     }
@@ -186,7 +187,7 @@ final class LockPanel {
         Button sleep=button(a,line(a,box),"טיימר",()->{close.run();timer(a);});style(sleep,true);
         button(a,line(a,box),"ערבוב התור",()->{close.run();action("K0");});
         for(String[] setting:new String[][]{{"swipe","החלקה למעלה ולמטה למעבר שיר"},
-                {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"},{"remaining","הצגת הזמן שנותר"}}){
+                {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"}}){
             if(setting[0].equals("system_auth")&&android.os.Build.VERSION.SDK_INT<26)continue;
             Switch toggle=new Switch(a);toggle.setText(setting[1]);toggle.setTextColor(FG);toggle.setTextSize(14);
             toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("swipe")||setting[0].equals("unlock")));
