@@ -215,3 +215,22 @@ manifest.write_text(s.replace('</application>' ,'<service android:name="com.tzli
 # Make the existing USER_PRESENT / SCREEN_ON receiver honor the same switch.
 patch('H4/E0','invoke-virtual {p1}, LF4/c3;->n1()Z',
       'invoke-static {v4}, Lcom/tzlil/patch/PlayerPanel;->unlockEnabled(Ljava/lang/Object;)Z')
+
+# Horizontal tab paging only. Keep the original drag, velocity decay and
+# accessibility settings. Settle sooner and omit Android edge stretch.
+factory=next(base.glob('smali*/h4/a.smali'))
+source=factory.read_text()
+signature='r(LI/b;Lg0/s;I)LA/h;'
+start=source.index('.method public static '+signature)
+method=source[start:source.index('.end method',start)+len('.end method')]
+assert method.count('const/high16 v4, 0x43c80000')==1
+factory.write_text(source+'\n'+method.replace('static r(', 'static plusTabs(').replace(
+    'const/high16 v4, 0x43c80000','const v4, 0x441c4000')+'\n')
+call='invoke-static {v15, v14, v4}, Lh4/a;->'+signature
+patch('M4/E',call,call.replace('->r(', '->plusTabs('))
+pager=next(base.glob('smali*/M4/E.smali')).read_text()
+start=pager.index('.method public static final a(LI/b;')
+end=pager.index('.end method',start)
+edge=re.search(r'invoke-static/range \{p15 \.\. p15\}, Lx/A0;->a\(Lg0/s;\)Lx/t;[\s.\w]*?move-result-object v18',pager[start:end])
+assert edge
+patch('M4/E',edge[0],edge[0]+'\n    const/16 v18, 0x0')
