@@ -159,7 +159,13 @@ public final class WholeFolder {
                     !MessageDigest.isEqual(n.hash,read(r,n.dest))))throw new IOException();
             for(int i=nodes.size()-1;i>=0;i--){
                 Node n=nodes.get(i);
-                if(n.dir()&&(!children(r,n.src).isEmpty()||!DocumentsContract.isDocumentUri(c,n.dest)))throw new IOException();
+                if(n.dir()){
+                    if(!children(r,n.src).isEmpty())throw new IOException();
+                    try(Cursor cursor=r.query(n.dest,new String[]{Document.COLUMN_MIME_TYPE},null,null,null)){
+                        if(cursor==null||!cursor.moveToFirst()||!Document.MIME_TYPE_DIR.equals(cursor.getString(0)))
+                            throw new IOException();
+                    }
+                }
                 if(!DocumentsContract.deleteDocument(r,n.src))throw new IOException();
             }
             message(c,"התיקייה הועברה");
