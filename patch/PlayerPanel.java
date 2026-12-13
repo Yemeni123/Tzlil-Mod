@@ -67,9 +67,31 @@ public final class PlayerPanel {
     }catch(Exception e){android.util.Log.w("TzlilPatch","install",e);}
   }
   static void queue(Activity a){
-    try{Object p=q();int n=(int)num(p,"Q0"),cur=(int)num(p,"U0");String[] items=new String[n];
-      for(int i=0;i<n;i++)items[i]=(i==cur?"▶ ":"")+title(call(p,"T0",new Class[]{int.class},i));
-      new AlertDialog.Builder(a).setTitle("תור השמעה").setSingleChoiceItems(items,cur,(d,i)->{try{call(c(),"s0",new Class[]{int.class},i);d.dismiss();}catch(Exception e){Toast.makeText(a,"לא ניתן לבחור פריט",0).show();}}).setNegativeButton("סגור",null).show();
+    try{
+      final java.util.ArrayList<String> items=new java.util.ArrayList<>();
+      final android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(a,android.R.layout.simple_list_item_single_choice,items);
+      final int[] selected={-1};
+      final AlertDialog dialog=new AlertDialog.Builder(a).setTitle("תור השמעה").setSingleChoiceItems(adapter,-1,(d,i)->{
+        try{
+          Object p=q();int n=(int)num(p,"Q0"),cur=(int)num(p,"U0");
+          if(i<0||i>=n||i>=items.size()||!items.get(i).equals((i==cur?"▶ ":"")+title(call(p,"T0",new Class[]{int.class},i))))throw new IllegalStateException();
+          call(c(),"s0",new Class[]{int.class},i);d.dismiss();
+        }catch(Exception e){Toast.makeText(a,"התור השתנה, נסה שוב",0).show();}
+      }).setNegativeButton("סגור",null).create();
+      final Runnable refresh=new Runnable(){public void run(){
+        if(!dialog.isShowing())return;
+        try{
+          Object p=q();int n=(int)num(p,"Q0"),cur=(int)num(p,"U0");
+          java.util.ArrayList<String> next=new java.util.ArrayList<>();
+          for(int i=0;i<n;i++)next.add((i==cur?"▶ ":"")+title(call(p,"T0",new Class[]{int.class},i)));
+          if(!items.equals(next)){items.clear();items.addAll(next);adapter.notifyDataSetChanged();}
+          if(selected[0]!=cur||dialog.getListView().getCheckedItemPosition()!=cur){
+            dialog.getListView().clearChoices();if(cur>=0&&cur<n)dialog.getListView().setItemChecked(cur,true);selected[0]=cur;
+          }
+        }catch(Exception e){items.clear();adapter.notifyDataSetChanged();selected[0]=-1;}
+        H.postDelayed(this,750);
+      }};
+      dialog.setOnDismissListener(d->H.removeCallbacks(refresh));dialog.show();H.post(refresh);
     }catch(Exception e){Toast.makeText(a,"התור אינו זמין",0).show();}
   }
   static void setTimer(long seconds){remaining=0;deadline=SystemClock.elapsedRealtime()+seconds*1000L;H.removeCallbacks(tick);H.post(tick);}
