@@ -80,13 +80,9 @@ for name,condition in [('I4/Ag',5),('I4/b4',4)]:
           'destination(Landroid/content/Context;Landroid/net/Uri;)Landroid/net/Uri;\n    move-result-object p1\n    '+guard)
 
 icon=base/'res/drawable/ic_launcher_fg.xml'
-vector=icon.read_text()
-assert vector.count('</vector>')==1
-assert 'M62,30v30.6' in vector and 'V42h10V30H62z' in vector
-vector=vector.replace('M62,30v30.6','M62,33V60.6').replace(
-    'V42h10V30H62z','V44Q68,42 70,42H75Q78,42 78,39V33Q78,30 75,30H65Q62,30 62,33Z')
-icon.write_text(vector.replace('</vector>',
-    '    <path android:fillColor="#ffffc444" android:strokeColor="#ff81520b" android:strokeWidth="1" android:strokeLineJoin="round" android:pathData="M68.5,63h5v5.5H79v5h-5.5V79h-5v-5.5H63v-5h5.5Z"/>\n</vector>'))
+assert 'M62,30v30.6' in icon.read_text()
+for name in ('ic_launcher_fg.xml','ic_launcher_bg.xml'):
+    icon.with_name(name).write_bytes((Path(__file__).parent/'res/drawable'/name).read_bytes())
 
 # The service already checks the user's lock-screen preference and playback
 # before entering the Android 10+ notification path. Keep that fallback.

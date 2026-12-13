@@ -18,13 +18,8 @@ assert "package: name='com.tzlil.player.plus'" in Path('badging.txt').read_text(
 authorities={p.get('{http://schemas.android.com/apk/res/android}authorities') for p in root.findall('.//provider')}
 assert authorities=={'com.tzlil.player.plus.reports','com.tzlil.player.plus.androidx-startup'}
 assert 'versionName: 22.45' in Path('final-res/apktool.yml').read_text()
-def paths(which):
-    return [p.attrib for p in ET.parse(which+'-res/res/drawable/ic_launcher_fg.xml').findall('path')]
-expected=paths('original')
-key='{http://schemas.android.com/apk/res/android}pathData'
-expected[0][key]=expected[0][key].replace('M62,30v30.6','M62,33V60.6').replace(
-    'V42h10V30H62z','V44Q68,42 70,42H75Q78,42 78,39V33Q78,30 75,30H65Q62,30 62,33Z')
-assert expected==paths('final')[:-1]
-assert paths('final')[-1][key]=='M68.5,63h5v5.5H79v5h-5.5V79h-5v-5.5H63v-5h5.5Z'
-assert 'ffffc444' in str(paths('final')[-1])
+for name in ('ic_launcher_fg.xml','ic_launcher_bg.xml'):
+    expected=ET.parse(Path(__file__).resolve().parents[2]/'patch2245/res/drawable'/name)
+    actual=ET.parse(Path('final-res/res/drawable')/name)
+    assert [p.attrib for p in expected.findall('path')]==[p.attrib for p in actual.findall('path')],name
 print('Verified archive, native libraries, assets, hooks, version, providers and icon')
