@@ -18,7 +18,7 @@ import static com.tzlil.patch.PlayerPanel.*;
 
 /** One overlay per playback service. The controller remains the only audio source. */
 final class FloatingPlayer {
-    final Service a;
+    final Context a;
     final WindowManager wm;
     final WindowManager.LayoutParams params;
     final LinearLayout card, expanded;
@@ -45,7 +45,7 @@ final class FloatingPlayer {
     int height(){return a.getResources().getDisplayMetrics().heightPixels;}
     int cardWidth(){return compact?px(62):Math.min(width()-px(12),px(306));}
 
-    FloatingPlayer(Service context){
+    FloatingPlayer(Context context){
         a=context;wm=a.getSystemService(WindowManager.class);
         params=window(cardWidth(),-2);params.x=(width()-params.width)/2;params.y=px(100);
         card=col(a);card.setPadding(0,0,0,0);
@@ -177,7 +177,22 @@ final class FloatingPlayer {
             }
         });
     }
-    void show(){wm.addView(card,params);card.post(refresh);}
+    TextView loading;
+    void showPending(){
+        expanded.setVisibility(View.GONE);
+        loading=label(a,"טוען קובץ שמע…");
+        card.addView(loading,-1,px(60));
+        wm.addView(card,params);
+    }
+    void show(){
+        if(loading==null)wm.addView(card,params);
+        else{
+            card.removeView(loading);
+            loading=null;
+            expanded.setVisibility(View.VISIBLE);
+        }
+        card.post(refresh);
+    }
     void close(){closed=true;card.removeCallbacks(refresh);loader.shutdownNow();remove(drop);remove(card);}
     final Runnable refresh=new Runnable(){public void run(){
         if(closed)return;

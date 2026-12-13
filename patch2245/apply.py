@@ -130,3 +130,42 @@ svc.write_text(svc.read_text()+'''
     return-void
 .end method
 ''')
+
+# Never compose the stock popup before deciding how to handle this delivery.
+host=next(base.glob('smali*/com/tzlil/player/ui/OpenWithActivity.smali'))
+s=host.read_text()
+i=s.index('    new-instance p1, LI4/ic;',s.index(' onCreate('))
+j=s.index('    return-void',i)
+popup=s[i:j]
+assert 'Le/g;->a(' in popup and '    :' not in popup
+route='    invoke-static {p0}, '+outside+'route(Landroid/app/Activity;)V\n'
+s=s[:i]+route+s[j:]
+j=s.index('    return-void',s.index(' onNewIntent('))
+s=s[:j]+route+s[j:]
+host.write_text(s+'\n.method public plusPopup()V\n    .locals 4\n'+popup.replace('p1','v3')+'    return-void\n.end method\n')
+
+# Both tab layouts share this pager. Capture the actual filtered, ordered list.
+patch('I/b','# instance fields','# instance fields\n.field public plusTabs:Ljava/util/List;')
+anchor='iput-object p1, p0, LI4/mf;->m:Ljava/util/List;'
+patch('I4/mf',anchor,anchor+'\n    iput-object p1, p2, LI/b;->plusTabs:Ljava/util/List;')
+pager=next(base.glob('smali*/I/b.smali'))
+pager.write_text(pager.read_text()+'''
+.method public plusReselect(LI4/m1;I)V
+    .locals 2
+    iget-object v0, p0, LI/b;->plusTabs:Ljava/util/List;
+    if-eqz v0, :done
+    sget-object v1, LF4/w3;->p:LF4/w3;
+    invoke-interface {v0, v1}, Ljava/util/List;->indexOf(Ljava/lang/Object;)I
+    move-result v0
+    if-ltz v0, :done
+    if-ne v0, p2, :done
+    const/4 v0, 0x0
+    invoke-virtual {p1, v0}, LI4/m1;->i0(Ljava/lang/String;)V
+    :done
+    return-void
+.end method
+''')
+anchor='iget-object v0, p0, LI4/nf;->n:LI4/m1;'
+patch('I4/nf',anchor,'move-object v3, v0\n    '+anchor+'\n    invoke-virtual {v3, v0, v2}, LI/b;->plusReselect(LI4/m1;I)V')
+anchor='iget-object v0, v0, LI4/m1;->q:Lg0/e0;'
+patch('F4/y2',anchor,'invoke-virtual {v2, v0, v3}, LI/b;->plusReselect(LI4/m1;I)V\n    '+anchor)

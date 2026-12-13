@@ -90,58 +90,7 @@ public final class PlayerPanel {
     }catch(RuntimeException ex){android.util.Log.w("TzlilPatch","lock",ex);}
   }
   static Object ui()throws Exception{return no(get(c(),"u"),"getValue");}
-  static void queue(Activity a){
-    ArrayList<String> rows=new ArrayList<>();
-    ArrayList<Object> tracks=new ArrayList<>();
-    ArrayAdapter<String> adapter=new ArrayAdapter<String>(a,android.R.layout.simple_list_item_single_choice,rows){
-      public View getView(int position,View recycled,ViewGroup parent){
-        CheckedTextView item=(CheckedTextView)super.getView(position,recycled,parent);
-        item.setTextColor(FG);item.setTextSize(15);item.setSingleLine();
-        item.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        item.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        item.setCheckMarkTintList(android.content.res.ColorStateList.valueOf(MINT));
-        return item;
-      }
-    };
-    AlertDialog dialog=new AlertDialog.Builder(a,android.R.style.Theme_Material_Dialog_Alert).setTitle("תור השמעה")
-      .setSingleChoiceItems(adapter,-1,(d,i)->{
-        try{
-          Object current=call(q(),"U0",new Class[]{int.class},i);
-          if(!current.equals(tracks.get(i)))throw new IllegalStateException();
-          call(c(),"v0",new Class[]{int.class},i);
-          d.dismiss();
-        }catch(Exception e){Toast.makeText(a,"התור השתנה, נסו שוב",0).show();}
-      }).setNegativeButton("סגור",null).show();
-    dialog.getWindow().setBackgroundDrawable(surface(a,BG,20));
-    dialog.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-    dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setTextColor(MINT);
-    dialog.getListView().setDividerHeight(0);
-    Runnable update=new Runnable(){
-      boolean first=true;
-      Object timeline;
-      public void run(){
-        if(!dialog.isShowing()||a.isDestroyed())return;
-        try{
-          Object player=q(), next=no(player,"o0");
-          int cur=(int)num(player,"Y");
-          if(next!=timeline){
-            int size=(int)num(player,"Q0");
-            rows.clear();tracks.clear();
-            for(int i=0;i<size;i++){
-              Object item=call(player,"U0",new Class[]{int.class},i);
-              rows.add(title(item));tracks.add(item);
-            }
-            timeline=next;adapter.notifyDataSetChanged();
-          }
-          ListView list=dialog.getListView();
-          list.setItemChecked(cur,true);
-          if(first){list.setSelection(cur);first=false;}
-          H.postDelayed(this,700);
-        }catch(Exception e){dialog.dismiss();Toast.makeText(a,"התור אינו זמין",0).show();}
-      }
-    };
-    update.run();
-  }
+  static void queue(Activity a){new QueuePanel(a).open();}
   static void setTimer(long seconds){removeListener();deadline=SystemClock.elapsedRealtime()+seconds*1000L;H.removeCallbacks(tick);H.post(tick);}
   static final Runnable tick=new Runnable(){public void run(){if(deadline==0)return;if(SystemClock.elapsedRealtime()>=deadline){deadline=0;try{no(q(),"f");}catch(Exception ignored){}return;}H.postDelayed(this,Math.min(1000,Math.max(1,deadline-SystemClock.elapsedRealtime())));}};
   static LinearLayout line(Activity a,LinearLayout parent){

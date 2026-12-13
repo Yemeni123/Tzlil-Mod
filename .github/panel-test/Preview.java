@@ -11,7 +11,7 @@ public class Preview extends android.app.Activity {
         super.onCreate(saved);
         startService(new android.content.Intent(this,TestPlayback.class));
         PlayerPanel.install(this);
-        check(0);
+        check(-3);
     }
     boolean returned;
     protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);returned=true;}
@@ -40,18 +40,28 @@ public class Preview extends android.app.Activity {
         }
         return null;
     }
+    boolean popup;
+    public void plusPopup(){popup=true;}
     void deliver(String type){
         android.net.Uri u=android.net.Uri.parse(T3.e.song.o);
         android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_VIEW);
         intent.setDataAndType(u,type);
         ExternalAudio.received(this,intent);
+        if(type.startsWith("audio/")){
+            ExternalAudio.route(this);
+            if(popup)throw new AssertionError("Stock popup");
+        }
         ExternalAudio.resolved(this,u,T3.e.song);
     }
     void check(int step){
         PlayerPanel.H.postDelayed(()->{
             try {
                 switch(step){
+                    case -3: find("תור השמעה").performClick();break;
+                    case -2: ((TextView)find("חיפוש בתור")).setText("שני");break;
+                    case -1: find("שיר שני").performClick();break;
                     case 0:
+                        if(T3.e.selected!=1)throw new AssertionError("Wrong queue action");
                         find("שיר לדוגמה");
                         float last=-1;
                         for(String label:new String[]{"♡","|◀","Ⅱ","▶|","×"}){
@@ -87,7 +97,7 @@ public class Preview extends android.app.Activity {
                     case 9:
                         find("פתיחה באפליקציה").performClick();break;
                     default:
-                        if(PlayerPanel.overlay!=null||!returned)throw new AssertionError("Return failed");
+                        if(popup||PlayerPanel.overlay!=null||!returned)throw new AssertionError("Return failed");
                         Log.i(TAG,"PASSED");return;
                 }
                 check(step+1);

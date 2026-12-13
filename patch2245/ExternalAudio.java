@@ -19,7 +19,26 @@ public final class ExternalAudio implements Runnable {
     private boolean prompted;
     private ExternalAudio(Activity a,Uri u){source=new WeakReference<>(a);uri=u;}
 
+    private FloatingPlayer loading;
+    private static void fallback(Activity a){
+        try{no(a,"plusPopup");}catch(Exception e){a.finish();}
+    }
+    public static void route(Activity a){
+        ExternalAudio r=pending;
+        if(r==null||r.source.get()!=a){fallback(a);return;}
+        hide();
+        if(!Settings.canDrawOverlays(a)){fallback(a);return;}
+        // A previous singleTask delivery may have installed the fallback UI.
+        a.setContentView(new android.view.View(a));
+        try{
+            r.loading=new FloatingPlayer(a.getApplicationContext());
+            r.loading.showPending();
+            r.until=SystemClock.elapsedRealtime()+10000;
+            H.post(r);
+        }catch(RuntimeException ex){cancel();fallback(a);}
+    }
     static void cancel(){
+        if(pending!=null&&pending.loading!=null)pending.loading.close();
         if(pending!=null)H.removeCallbacks(pending);
         pending=null;
     }
@@ -41,24 +60,31 @@ public final class ExternalAudio implements Runnable {
         if(r==null||a!=r.source.get()||!r.uri.equals(uri)||song==null)return;
         r.song=song;
         r.until=SystemClock.elapsedRealtime()+30000;
-        H.postDelayed(r,100);
+        H.removeCallbacks(r);H.post(r);
     }
     public void run(){
         if(this!=pending)return;
         Activity a=source.get();
-        if(a==null||a.isDestroyed()||a.isFinishing()||SystemClock.elapsedRealtime()>until){
+        if(a==null||a.isDestroyed()||a.isFinishing()){
             cancel();return;
+        }
+        if(SystemClock.elapsedRealtime()>until){
+            boolean deferred=loading!=null;
+            cancel();
+            if(deferred)fallback(a);
+            return;
         }
         if(!a.hasWindowFocus()){H.postDelayed(this,250);return;}
         boolean ready=false;
         try{
             Object current=get(ui(),"a");
-            ready=service!=null&&current!=null&&get(song,"a").equals(get(current,"a"))
+            ready=song!=null&&service!=null&&current!=null&&get(song,"a").equals(get(current,"a"))
                 &&(song==current||song.equals(current)||get(song,"o")!=null&&get(song,"o").equals(get(current,"o")))
                 &&no(q(),"J0")!=null;
         }catch(Exception ignored){}
-        if(!ready){H.postDelayed(this,200);return;}
+        if(!ready){H.postDelayed(this,80);return;}
         if(!Settings.canDrawOverlays(a)){
+            if(loading!=null){cancel();fallback(a);return;}
             if(prompted||a.getSystemService(KeyguardManager.class).isDeviceLocked()){cancel();return;}
             prompted=true;
             new AlertDialog.Builder(a).setTitle("נגן צף לקובצי שמע")
@@ -73,6 +99,10 @@ public final class ExternalAudio implements Runnable {
                     }catch(RuntimeException ex){cancel();Toast.makeText(a,"הגדרות ההרשאה אינן זמינות",1).show();}
                 }).show();
             return;
+        }
+        if(loading!=null){
+            try{loading.show();overlay=loading;loading=null;}
+            catch(RuntimeException ex){cancel();fallback(a);return;}
         }
         cancel();
         if(showExternal()){

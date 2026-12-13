@@ -13,6 +13,12 @@ public class e {
         public long a=1,e=0;
         public String b="שיר לדוגמה",c="האמן שלי",d="האלבום",o="content://files/audio/1";
     }
+    public static int selected=-1;
+    public Object o0(){return song;}
+    public int Q0(){return 2;}
+    public int Y(){return 0;}
+    public Item U0(int i){Item t=new Item();if(i==1)t.d.a="שיר שני";return t;}
+    public void f0(int i){selected=i;}
     public boolean O(){return true;}
     public long A(){return 225000;}
     public long k0(){return 95000;}

@@ -10,7 +10,7 @@ def method(name, signature):
     assert block, (name, signature)
     return block.group()
 
-for sig in ['A()J','k0()J','E0(J)V','D0(J)V','W0()V','v0(I)V']:
+for sig in ['A()J','k0()J','E0(J)V','D0(J)V','W0()V','v0(I)V','f0(I)V','Q(II)V']:
     method('H4/x2', sig)
 assert '->X0()I' in method('H4/x2','m0()V')
 assert '->V0()I' in method('H4/x2','U()V')
