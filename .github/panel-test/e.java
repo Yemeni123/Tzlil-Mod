@@ -13,12 +13,12 @@ public class e {
         public boolean E(){return !paused;}
         public boolean O(){return !paused;}
         public Object o0(){return song;}
-        public int Q0(){return 2;}
+        public int Q0(){return queueSize;}
         public int Y(){return 0;}
         public Item U0(int i){Item t=new Item();if(i==1)t.d.a="שיר שני";return t;}
         public Item J0(){Item t=U0(index);t.a=""+(index+1);return t;}
     }
-    public static int index;
+    public static int index,queueSize=2;
     public static boolean paused;
     public void W0(){paused=!paused;android.util.Log.i("PanelTest","tile paused="+paused);}
     public void U(){index=1;q.observer.changed();}
@@ -35,7 +35,7 @@ public class e {
     }
     public static int selected=-1;
     public Object o0(){return song;}
-    public int Q0(){return 2;}
+    public int Q0(){return queueSize;}
     public int Y(){return 0;}
     public Item U0(int i){Item t=new Item();if(i==1)t.d.a="שיר שני";return t;}
     public void f0(int i){selected=i;}

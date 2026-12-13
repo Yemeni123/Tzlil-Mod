@@ -22,7 +22,10 @@ public class WidgetHost extends Activity {
         AppWidgetHostView view=host.createView(this,widget,m.getAppWidgetInfo(widget));
         setContentView(view);
         T3.e.selected=-1;
+        T3.e.queueSize=0;
+        QueueWidget.attempts=0;
         QueueWidget.refresh(this,true);
+        view.postDelayed(()->T3.e.queueSize=2,300);
         view.postDelayed(()->check(view,12),500);
     }
     void check(AppWidgetHostView view,int attempts){

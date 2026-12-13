@@ -70,6 +70,9 @@ public final class QueueWidget extends AppWidgetProvider {
         return PendingIntent.getBroadcast(a,widget,i,op.equals("row")?
             PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0):FLAGS);
     }
+    static final Map<Integer,Integer> pages=new HashMap<>();
+    static Runnable retry;
+    static int attempts;
     static void refresh(Context context,boolean force){
         try{
             Context a=context.getApplicationContext();
@@ -86,10 +89,20 @@ public final class QueueWidget extends AppWidgetProvider {
                     fav=((Set<?>)no(get(c(),"J0"),"getValue")).contains(Long.valueOf(get(item,"a").toString()));
                 }
             }catch(Exception ignored){}
+            if(retry!=null){H.removeCallbacks(retry);retry=null;}
+            if(n==0&&attempts<5){
+                // The launcher can request the widget before the library restores its queue.
+                retry=()->refresh(a,false);
+                H.postDelayed(retry,500L<<attempts++);
+            }else if(n>0)attempts=0;
+            if(pos!=index||count!=n)pages.clear();
             if(!force&&timeline==t&&count==n&&pos==index&&on==active&&fav==liked)return;
             timeline=t;index=pos;count=n;active=on;liked=fav;
             load(a,item,item==null?null:String.valueOf(get(item,"a")));
-            for(int widget:ids)render(a,widget,item);
+            for(int widget:ids){
+                try{render(a,widget,item);}
+                catch(Exception e){android.util.Log.w("TzlilPatch","Widget render failed",e);}
+            }
         }catch(Exception e){android.util.Log.w("TzlilPatch","Queue widget",e);}
     }
     static void render(Context a,int widget,Object item)throws Exception{
@@ -104,7 +117,7 @@ public final class QueueWidget extends AppWidgetProvider {
         v.setTextViewText(id(a,"play"),active?"Ⅱ":"▶");
         v.setContentDescription(id(a,"play"),active?"השהיה":"הפעלה");
         v.setTextViewText(id(a,"fav"),liked?"♥":"♡");
-        v.setTextViewText(id(a,"count"),count==0?"התור ריק":"התור הנוכחי  ·  "+(index+1)+" / "+count);
+        v.setTextViewText(id(a,"count"),count==0?"פתיחת הנגן לבחירת שיר":"התור הנוכחי  ·  "+(index+1)+" / "+count);
         for(String key:new String[]{"title","artist","edit","fav","back","prev","play","next","forward","add","count"})
             v.setTextColor(id(a,key),key.equals("count")||key.equals("play")||key.equals("fav")&&liked?accent:fg);
         for(String key:new String[]{"fav","back","prev","play","next","forward"})
@@ -117,22 +130,27 @@ public final class QueueWidget extends AppWidgetProvider {
         if(art!=null)v.setImageViewBitmap(id(a,"art"),art);
         else v.setImageViewResource(id(a,"art"),res(a,"drawable","ic_launcher_fg"));
         Intent launch=a.getPackageManager().getLaunchIntentForPackage(a.getPackageName());
-        if(launch!=null)for(String key:new String[]{"open","art"})
+        if(launch!=null)for(String key:new String[]{"open","art","count"})
             v.setOnClickPendingIntent(id(a,key),PendingIntent.getActivity(a,widget,launch,FLAGS));
         v.setOnClickPendingIntent(id(a,"edit"),PendingIntent.getActivity(a,widget,new Intent(a,QueueSettings.class).putExtra(ID,widget),FLAGS));
         v.setOnClickPendingIntent(id(a,"add"),PendingIntent.getActivity(a,widget,new Intent(a,QueueWidget.Add.class),FLAGS));
         for(String key:new String[]{"count","list"})v.setViewVisibility(id(a,key),style==2?View.VISIBLE:View.GONE);
         if(style==2){
+            if(Build.VERSION.SDK_INT>=31){
+                int start=pages.containsKey(widget)?pages.get(widget):Math.max(0,index)/QueueRows.PAGE*QueueRows.PAGE;
+                QueueRows.bind(a,v,start,fg);
+            }else{
             Intent adapter=new Intent(a,QueueRows.class).setData(Uri.parse("plusqueue://widget/"+widget)).putExtra(ID,widget);
             v.setRemoteAdapter(id(a,"list"),adapter);
             v.setPendingIntentTemplate(id(a,"list"),button(a,widget,"row"));
             v.setScrollPosition(id(a,"list"),Math.max(0,index-1));
+            }
         }
         m.updateAppWidget(widget,v);
-        if(style==2)m.notifyAppWidgetViewDataChanged(widget,id(a,"list"));
+        if(style==2&&Build.VERSION.SDK_INT<31)m.notifyAppWidgetViewDataChanged(widget,id(a,"list"));
     }
-    public void onUpdate(Context a,AppWidgetManager m,int[] ids){refresh(a,true);}
-    public void onDeleted(Context a,int[] ids){for(int i:ids)prefs(a,i).edit().clear().apply();}
+    public void onUpdate(Context a,AppWidgetManager m,int[] ids){attempts=0;refresh(a,true);}
+    public void onDeleted(Context a,int[] ids){for(int i:ids){pages.remove(i);prefs(a,i).edit().clear().apply();}}
     public void onAppWidgetOptionsChanged(Context a,AppWidgetManager m,int i,Bundle b){refresh(a,true);}
     public void onReceive(Context a,Intent i){
         String op=i.getAction();
@@ -140,6 +158,14 @@ public final class QueueWidget extends AppWidgetProvider {
         try{
             switch(op.substring(5)){
                 case "row":
+                    if(i.hasExtra("page")){
+                        int start=i.getIntExtra("page",-1);
+                        if(start>=0&&start<count&&start%QueueRows.PAGE==0){
+                            pages.put(i.getIntExtra(ID,-1),start);
+                            refresh(a,true);
+                        }
+                        return;
+                    }
                     int pos=i.getIntExtra("pos",-1);
                     if(pos<0||!String.valueOf(get(track(pos),"a")).equals(i.getStringExtra("song")))throw new IllegalStateException();
                     call(c(),"f0",new Class[]{int.class},pos);break;

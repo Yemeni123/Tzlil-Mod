@@ -57,7 +57,7 @@ final class FloatingPlayer {
         params=window(cardWidth(),-2);params.x=(width()-params.width)/2;params.y=px(100);
         card=col(a);card.setPadding(0,0,0,0);
         GradientDrawable shell=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff204454,0xff101d30,0xff162538});
+                new int[]{0xda204454,0xda101d30,0xda162538});
         shell.setCornerRadius(px(24));shell.setStroke(px(1),0xff456575);card.setBackground(shell);
         bubble=new FrameLayout(a);card.addView(bubble,px(62),px(62));
         small=cover(bubble,54);bubble.setVisibility(View.GONE);

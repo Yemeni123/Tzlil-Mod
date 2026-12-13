@@ -169,6 +169,8 @@ public final class PlayerPanel {
   }
   static FloatingPlayer overlay;
   public static void mainResumed(Activity a){
+    QueueWidget.attempts=0;
+    QueueWidget.refresh(a,true);
     FolderPicker.host=new java.lang.ref.WeakReference<>(a);
     ExternalAudio.cancel();
     hide();
