@@ -1,0 +1,72 @@
+name: Signed widget on separate API 36 host
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Download signed player
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          gh release download "$TAG" -p '*.apk' -p SHA256SUMS
+          sha256sum -c SHA256SUMS
+          mv Tzlil-Plus-*.apk player.apk
+      - name: Load real widget from separate package
+        run: |
+          set -eo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chmod 666 /dev/kvm
+          image='system-images;android-36;default;x86_64'
+          sdkmanager "$image" 'emulator' 2>&1 | tr '\r' '\n' | tail -20
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --device pixel -n small -k "$image"
+          if ! test -f "$ANDROID_AVD_HOME/small.ini"; then
+            export ANDROID_AVD_HOME="$(dirname "$(find "$HOME" "$RUNNER_TEMP" -name small.ini -print -quit)")"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x small
+          "$ANDROID_HOME/emulator/emulator" -avd small -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim >/tmp/boot.log 2>&1 &
+          pid=$!
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          PLATFORM=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          mkdir compiled
+          javac -source 8 -target 8 -classpath "$PLATFORM" -d compiled patch2245/*.java .github/panel-test/*.java
+          jar cf panel.jar -C compiled .
+          "$BT/d8" --min-api 26 --lib "$PLATFORM" panel.jar
+          "$BT/aapt2" compile --dir patch2245/res -o resources.zip
+          "$BT/aapt2" link resources.zip -I "$PLATFORM" --manifest .github/panel-test/AndroidManifest.xml -o test.apk
+          zip test.apk classes.dex
+          keytool -genkeypair -keystore test.jks -storepass android -keypass android -alias test -keyalg RSA -dname 'CN=fixture'
+          "$BT/apksigner" sign --ks test.jks --ks-pass pass:android test.apk
+          kill -0 "$pid" || { tail /tmp/boot.log; exit 1; }
+          timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail /tmp/boot.log; exit 1; }
+          adb shell wm size 480x854
+          adb shell wm density 240
+          adb shell input keyevent 82
+          adb install test.apk
+          adb install player.apk
+          adb shell appwidget grantbind --package com.tzlil.patch --user 0
+          adb shell am start -W -n com.tzlil.patch/.ReleaseHost
+          sleep 14
+          adb exec-out screencap -p > release-widget.png
+          adb logcat -d -s AndroidRuntime:E AppWidgetHostView:W RemoteViews:W TzlilPatch:W ReleaseHost:I | tail -55
+          adb logcat -d -s ReleaseHost:I | grep 'Signed widget OK'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-widget
+          path: release-widget.png

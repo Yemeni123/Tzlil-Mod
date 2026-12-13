@@ -3,6 +3,7 @@
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+  <queries><package android:name="com.tzlil.player.plus"/></queries>
   <application android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true">
     <service android:name=".FilePlayback" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
     <provider android:name=".AudioFixture" android:authorities="com.tzlil.patch.fixture" android:exported="false"/>
@@ -16,6 +17,7 @@
       </intent-filter>
     </activity>
   <activity android:name=".WidgetHost" android:exported="true"/>
+  <activity android:name=".ReleaseHost" android:exported="true"/>
 <receiver android:name="com.tzlil.patch.QueueWidget" android:exported="false" android:label="צליל פלוס · תור השמעה">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/plus_queue_info"/>
