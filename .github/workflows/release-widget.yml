@@ -33,7 +33,7 @@ jobs:
           set -eo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
-          image='system-images;android-36;default;x86_64'
+          image='system-images;android-36;google_apis;x86_64'
           sdkmanager "$image" 'emulator' 2>&1 | tr '\r' '\n' | tail -20
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -61,6 +61,7 @@ jobs:
           adb shell wm density 240
           adb shell input keyevent 82
           adb install test.apk
+          adb shell getprop ro.product.cpu.abilist
           adb install player.apk
           adb shell appwidget grantbind --package com.tzlil.patch --user 0
           adb shell am start -W -n com.tzlil.patch/.ReleaseHost
