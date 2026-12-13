@@ -186,7 +186,7 @@ public final class PlayerPanel {
     }
   }
   public static void attach(Service s){service=s;registerWake(s);}
-  public static void detach(Service s){if(service==s){hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
+  public static void detach(Service s){if(service==s){if(overlay==null||!overlay.direct)hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
   static void hide(){
     FloatingPlayer old=overlay;overlay=null;
     if(old!=null)old.close();
@@ -275,7 +275,11 @@ public final class PlayerPanel {
       if(Intent.ACTION_SCREEN_ON.equals(intent.getAction())){
         H.postDelayed(openOnWake,180);
         H.postDelayed(openOnWake,650);
-      }else pendingLock=null;
+      }else{
+          pendingLock=null;
+          Activity a=lock.get();
+          if(a!=null&&!a.isDestroyed()&&LockPanel.autoClose(a))a.finish();
+        }
     }};
     IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);
     filter.addAction(Intent.ACTION_USER_PRESENT);

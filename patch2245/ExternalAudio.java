@@ -33,7 +33,7 @@ public final class ExternalAudio implements Runnable {
         try{
             r.loading=new FloatingPlayer(a.getApplicationContext());
             r.loading.showPending();
-            r.until=SystemClock.elapsedRealtime()+10000;
+            r.until=SystemClock.elapsedRealtime()+20000;
             H.post(r);
         }catch(RuntimeException ex){cancel();fallback(a);}
     }
@@ -54,6 +54,32 @@ public final class ExternalAudio implements Runnable {
         if(a.getPackageName().equals(a.getCallingPackage())||
             ref!=null&&"android-app".equals(ref.getScheme())&&a.getPackageName().equals(ref.getHost()))return;
         pending=new ExternalAudio(a,u);
+    }
+    public static boolean directEligible(Context a,Uri uri){
+        ExternalAudio r=pending;
+        return r!=null&&a==r.source.get()&&r.uri.equals(uri)&&Settings.canDrawOverlays(a);
+    }
+    public static boolean outsideLibrary(Context context,Uri uri,String title){
+        if(!directEligible(context,uri))return false;
+        ExternalAudio r=pending;
+        H.post(()->{
+            if(r!=pending)return;
+            Activity a=r.source.get();
+            if(a==null||a.isFinishing()||a.isDestroyed()||r.loading==null){cancel();return;}
+            FloatingPlayer card=r.loading;
+            r.loading=null;cancel();
+            overlay=card;
+            try{
+                card.direct=true;
+                card.host=r.source;card.uri=uri;
+                card.name.setText(title==null?"קובץ שמע":title);
+                card.artist.setText("קובץ מחוץ לספרייה");
+                Intent intent=new Intent(a,FilePlayback.class).setData(uri);
+                if(android.os.Build.VERSION.SDK_INT>=26)a.startForegroundService(intent);
+                else a.startService(intent);
+            }catch(RuntimeException e){FilePlayback.fail(card);}
+        });
+        return true;
     }
     public static void resolved(Activity a,Uri uri,Object song){
         ExternalAudio r=pending;

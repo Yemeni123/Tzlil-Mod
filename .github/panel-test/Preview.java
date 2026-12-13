@@ -96,8 +96,23 @@ public class Preview extends android.app.Activity {
                         find("הרחבת הנגן הצף").performClick();break;
                     case 9:
                         find("פתיחה באפליקציה").performClick();break;
-                    default:
+                    case 10:
                         if(popup||PlayerPanel.overlay!=null||!returned)throw new AssertionError("Return failed");
+                        android.net.Uri u=android.net.Uri.parse("content://com.tzlil.patch.fixture/tone.wav");
+                        ExternalAudio.received(this,new android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(u,"audio/wav"));
+                        ExternalAudio.route(this);
+                        if(!ExternalAudio.outsideLibrary(this,u,"tone.wav"))throw new AssertionError("No route");
+                        break;
+                    case 11:
+                        find("tone.wav");find("קובץ מחוץ לספרייה");
+                        FloatingPlayer card=PlayerPanel.overlay;
+                        if(card.open.isShown()||!card.file.player.isPlaying()||card.file.position()<1)throw new AssertionError("Not playing");
+                        card.toggle.performClick();
+                        if(card.file.player.isPlaying())throw new AssertionError("Not paused");
+                        card.file.seek(10000);break;
+                    default:
+                        if(PlayerPanel.overlay.file.position()<9000)throw new AssertionError("Seek failed");
+                        PlayerPanel.hide();
                         Log.i(TAG,"PASSED");return;
                 }
                 check(step+1);

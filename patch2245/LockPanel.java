@@ -155,6 +155,12 @@ final class LockPanel {
     void flip(String name,boolean def){
         preferences.edit().putBoolean(name,!preferences.getBoolean(name,def)).apply();applySettings();
     }
+    static boolean autoClose(Activity a){
+        KeyguardManager key=a.getSystemService(KeyguardManager.class);
+        return key!=null&&!key.isDeviceLocked()&&!key.isKeyguardLocked()
+            &&a.getSharedPreferences("plus_lock",Context.MODE_PRIVATE).getBoolean("unlock",true);
+    }
+    boolean sawLock;
     void options(){
         Dialog dialog=new Dialog(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         ScrollView scroll=new ScrollView(a);LinearLayout box=col(a);scroll.addView(box);
@@ -164,9 +170,9 @@ final class LockPanel {
         Button sleep=button(a,line(a,box),"טיימר",()->{close.run();timer(a);});style(sleep,true);
         button(a,line(a,box),"ערבוב התור",()->{close.run();action("K0");});
         for(String[] setting:new String[][]{{"swipe","החלקה למעלה ולמטה למעבר שיר"},
-                {"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"},{"remaining","הצגת הזמן שנותר"}}){
+                {"unlock","סגירה לאחר פתיחת המכשיר"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"},{"remaining","הצגת הזמן שנותר"}}){
             Switch toggle=new Switch(a);toggle.setText(setting[1]);toggle.setTextColor(FG);toggle.setTextSize(14);
-            toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("swipe")));
+            toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("swipe")||setting[0].equals("unlock")));
             toggle.setOnCheckedChangeListener((v,on)->{preferences.edit().putBoolean(setting[0],on).apply();applySettings();});
             box.addView(toggle,-1,px(48));
         }
@@ -208,6 +214,10 @@ final class LockPanel {
     final Runnable refresh=new Runnable(){
         public void run(){
             if(a.isDestroyed()||a.isFinishing()||!root.isAttachedToWindow())return;
+            KeyguardManager key=a.getSystemService(KeyguardManager.class);
+            if(key!=null&&key.isKeyguardLocked())sawLock=true;
+            else if(sawLock&&autoClose(a)){a.finish();return;}
+            else sawLock=false;
             if(root.isShown())try{
                 Object current=get(ui(),"a");
                 if(current!=null&&!current.equals(last)){

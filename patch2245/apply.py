@@ -169,3 +169,33 @@ anchor='iget-object v0, p0, LI4/nf;->n:LI4/m1;'
 patch('I4/nf',anchor,'move-object v3, v0\n    '+anchor+'\n    invoke-virtual {v3, v0, v2}, LI/b;->plusReselect(LI4/m1;I)V')
 anchor='iget-object v0, v0, LI4/m1;->q:Lg0/e0;'
 patch('F4/y2',anchor,'invoke-virtual {v2, v0, v3}, LI/b;->plusReselect(LI4/m1;I)V\n    '+anchor)
+
+# Keep exact path and URI matches. A basename alone may identify a different file.
+resolver=next(base.glob('smali*/I4/V2.smali'))
+s=resolver.read_text()
+i=s.index('.method public static final Q1(')
+j=s.index('.end method',i)
+part=s[i:j]
+assert part.count('    :cond_a\n')==part.count('    :cond_11\n')==1
+part=part.replace('    :cond_a\n','''    :cond_a
+    invoke-static {v3, v4}, Lcom/tzlil/patch/ExternalAudio;->directEligible(Landroid/content/Context;Landroid/net/Uri;)Z
+    move-result v10
+    if-nez v10, :cond_d
+''').replace('    :cond_11\n','''    :cond_11
+    invoke-static {v3, v4, v1}, Lcom/tzlil/patch/ExternalAudio;->outsideLibrary(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;)Z
+    move-result v10
+    if-eqz v10, :plus_original
+    const/4 v10, 0x0
+    return-object v10
+    :plus_original
+''')
+resolver.write_text(s[:i]+part+s[j:])
+anchor='check-cast p1, LF4/j3;'
+patch('I4/jc',anchor,anchor+'''
+    if-nez p1, :plus_library
+    sget-object p1, LL4/o;->a:LL4/o;
+    return-object p1
+    :plus_library''')
+s=manifest.read_text()
+assert 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' in s
+manifest.write_text(s.replace('</application>','<service android:name="com.tzlil.patch.FilePlayback" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>'))

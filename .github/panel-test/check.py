@@ -2,7 +2,7 @@ import subprocess, time
 
 # Repeated playhead updates prevent UIAutomator waiting for a quiet window.
 # Preview performs the assertions directly against the live Android views.
-for i in range(50):
+for i in range(65):
     time.sleep(1)
     log=subprocess.check_output(['adb','logcat','-d','-s','PanelTest:I']).decode()
     if i in (0,2,5,7,10,14,17,19,22,24) or 'FAILED' in log:

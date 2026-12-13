@@ -27,7 +27,14 @@ final class FloatingPlayer {
     final TextView name, artist, elapsed, total, drop;
     final SeekBar progress;
     final ExecutorService loader=Executors.newSingleThreadExecutor();
-    boolean compact, seeking, closed;
+    boolean direct;
+    java.lang.ref.WeakReference<Activity> host;
+    Uri uri;
+    FilePlayback file;
+    Button toggle;
+    final LinearLayout normal,solo;
+    final TextView open;
+    boolean compact, seeking; volatile boolean closed;
     Object item;
     long duration;
     int generation;
@@ -80,13 +87,18 @@ final class FloatingPlayer {
                 if(user)elapsed.setText(time(duration*n/1000));
             }
             public void onStopTrackingTouch(SeekBar b){
-                try{if(duration>0&&item!=null&&item.equals(no(q(),"J0")))
+                try{if(direct){file.seek(duration*b.getProgress()/1000);return;}if(duration>0&&item!=null&&item.equals(no(q(),"J0")))
                     seek("E0",duration*b.getProgress()/1000);
                 }catch(Exception ignored){}finally{seeking=false;}
             }
         });
         transport(a,expanded);
-        TextView open=label(a,"פתיחה באפליקציה  ↗");
+        normal=(LinearLayout)expanded.getChildAt(expanded.getChildCount()-1);
+        solo=lineRow(expanded);solo.setVisibility(View.GONE);
+        button(a,solo,"−10",()->file.seek(file.position()-10000));
+        toggle=button(a,solo,"Ⅱ",()->file.toggle());style(toggle,true);
+        button(a,solo,"+10",()->file.seek(file.position()+10000));
+        open=label(a,"פתיחה באפליקציה  ↗");
         open.setTextColor(MINT);open.setTypeface(null,1);expanded.addView(open,-1,px(37));
         drag(open,this::launch);
         drop=label(a,"×  הסרה");drop.setBackground(surface(a,0xff953547,25));
@@ -113,6 +125,7 @@ final class FloatingPlayer {
         return image;
     }
     void launch(){
+        if(direct)return;
         KeyguardManager key=a.getSystemService(KeyguardManager.class);
         if(key!=null&&key.isDeviceLocked()){
             Toast.makeText(a,"פתחו את הנעילה תחילה",0).show();return;
@@ -185,6 +198,9 @@ final class FloatingPlayer {
         wm.addView(card,params);
     }
     void show(){
+        if(direct){
+            normal.setVisibility(View.GONE);open.setVisibility(View.GONE);solo.setVisibility(View.VISIBLE);
+        }
         if(loading==null)wm.addView(card,params);
         else{
             card.removeView(loading);
@@ -193,16 +209,17 @@ final class FloatingPlayer {
         }
         card.post(refresh);
     }
-    void close(){closed=true;card.removeCallbacks(refresh);loader.shutdownNow();remove(drop);remove(card);}
+    void close(){closed=true;if(file!=null)file.stopSelf();card.removeCallbacks(refresh);loader.shutdownNow();remove(drop);remove(card);}
     final Runnable refresh=new Runnable(){public void run(){
         if(closed)return;
         if(!Settings.canDrawOverlays(a)){hide();return;}
         try{
-            Object current=no(q(),"J0");
+            Object current=direct?null:no(q(),"J0");
+            if(direct)toggle.setText(file.player.isPlaying()?"Ⅱ":"▶");
             if(current!=null&&!current.equals(item)){metadata(current);item=current;}
             if(!compact&&!seeking){
-                duration=Math.max(0,num(c(),"A"));
-                long pos=Math.max(0,num(c(),"k0"));
+                duration=direct?file.player.getDuration():Math.max(0,num(c(),"A"));
+                long pos=direct?file.position():Math.max(0,num(c(),"k0"));
                 elapsed.setText(time(pos));total.setText(time(duration));
                 progress.setEnabled(duration>0);
                 progress.setProgress(duration==0?0:(int)Math.min(1000,pos*1000/duration));
