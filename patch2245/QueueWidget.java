@@ -141,11 +141,11 @@ public final class QueueWidget extends AppWidgetProvider {
                 int start=pages.containsKey(widget)?pages.get(widget):Math.max(0,index)/QueueRows.PAGE*QueueRows.PAGE;
                 QueueRows.bind(a,v,start,fg);
             }else{
-            Intent adapter=new Intent(a,QueueRows.class).setData(Uri.parse("plusqueue://widget/"+widget)).putExtra(ID,widget);
-            v.setRemoteAdapter(id(a,"list"),adapter);
-            v.setPendingIntentTemplate(id(a,"list"),button(a,widget,"row"));
-            v.setScrollPosition(id(a,"list"),Math.max(0,index-1));
+                Intent adapter=new Intent(a,QueueRows.class).setData(Uri.parse("plusqueue://widget/"+widget)).putExtra(ID,widget);
+                v.setRemoteAdapter(id(a,"list"),adapter);
+                v.setScrollPosition(id(a,"list"),Math.max(0,index-1));
             }
+            v.setPendingIntentTemplate(id(a,"list"),button(a,widget,"row"));
         }
         m.updateAppWidget(widget,v);
         if(style==2&&Build.VERSION.SDK_INT<31)m.notifyAppWidgetViewDataChanged(widget,id(a,"list"));
