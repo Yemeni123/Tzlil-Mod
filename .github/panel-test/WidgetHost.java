@@ -31,6 +31,7 @@ public class WidgetHost extends Activity {
     void check(AppWidgetHostView view,int attempts){
         ListView list=view.findViewById(QueueWidget.id(this,"list"));
         if(list==null||list.getChildCount()<2){
+            Log.i("WidgetCheck","Waiting for rows count="+QueueWidget.count+" attempts="+QueueWidget.attempts+" size="+T3.e.queueSize+" list="+(list==null?"missing":list.getCount()+"/"+list.getChildCount()));
             if(attempts==0)throw new AssertionError("No queue rows");
             view.postDelayed(()->check(view,attempts-1),500);return;
         }

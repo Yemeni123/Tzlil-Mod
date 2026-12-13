@@ -134,8 +134,9 @@ public final class QueueWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(id(a,key),PendingIntent.getActivity(a,widget,launch,FLAGS));
         v.setOnClickPendingIntent(id(a,"edit"),PendingIntent.getActivity(a,widget,new Intent(a,QueueSettings.class).putExtra(ID,widget),FLAGS));
         v.setOnClickPendingIntent(id(a,"add"),PendingIntent.getActivity(a,widget,new Intent(a,QueueWidget.Add.class),FLAGS));
-        for(String key:new String[]{"count","list"})v.setViewVisibility(id(a,key),style==2?View.VISIBLE:View.GONE);
-        if(style==2){
+        v.setViewVisibility(id(a,"count"),style==2?View.VISIBLE:View.GONE);
+        v.setViewVisibility(id(a,"list"),style==2&&count>0?View.VISIBLE:View.GONE);
+        if(style==2&&count>0){
             if(Build.VERSION.SDK_INT>=31){
                 int start=pages.containsKey(widget)?pages.get(widget):Math.max(0,index)/QueueRows.PAGE*QueueRows.PAGE;
                 QueueRows.bind(a,v,start,fg);
