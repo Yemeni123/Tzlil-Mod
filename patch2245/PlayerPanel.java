@@ -248,7 +248,7 @@ public final class PlayerPanel {
   static java.lang.ref.WeakReference<Activity> lock=new java.lang.ref.WeakReference<>(null);
   static boolean visible(){
     Activity a=lock.get();
-    return a!=null&&!a.isFinishing()&&!a.isDestroyed()&&a.getWindow().getDecorView().isShown();
+    return a!=null&&!a.isFinishing()&&!a.isDestroyed()&&a.hasWindowFocus()&&a.getWindow().getDecorView().isShown();
   }
   public static void prepareLock(Service s,Intent intent){
     H.removeCallbacks(openOnWake);
@@ -259,26 +259,39 @@ public final class PlayerPanel {
       s.startActivity(new Intent(intent));
     }catch(RuntimeException e){android.util.Log.w("TzlilPatch","screen off",e);}
   }
+  static int attempts;
+  static void requestLock(){
+    H.removeCallbacks(openOnWake);
+    attempts=0;
+    H.postDelayed(openOnWake,120);
+  }
   static final Runnable openOnWake=()->{
     Service s=service;
-    if(s==null||pendingLock==null||visible())return;
+    if(s==null||pendingLock==null)return;
+    if(visible()){pendingLock=null;return;}
     try{
       KeyguardManager key=s.getSystemService(KeyguardManager.class);
       PowerManager power=s.getSystemService(PowerManager.class);
       if(key!=null&&key.isKeyguardLocked()&&power!=null&&power.isInteractive()
           &&Settings.canDrawOverlays(s)&&playing()){
-        s.startActivity(new Intent(pendingLock));
-        pendingLock=null;
+        // Android may defer a background launch without throwing. Wait for
+        // track metadata and confirm actual window focus on the next pass.
+        if(get(ui(),"a")!=null)s.startActivity(new Intent(pendingLock));
+        retryLock();
       }
-    }catch(Exception e){android.util.Log.w("TzlilPatch","wake",e);}
+    }catch(Exception e){android.util.Log.w("TzlilPatch","wake",e);retryLock();}
   };
+  static void retryLock(){
+    if(++attempts<3)H.postDelayed(openOnWake,650);
+    else pendingLock=null;
+  }
   static void registerWake(Service s){
     if(wake!=null||Build.VERSION.SDK_INT<29)return;
     wake=new BroadcastReceiver(){public void onReceive(Context context,Intent intent){
       H.removeCallbacks(openOnWake);
       if(Intent.ACTION_SCREEN_ON.equals(intent.getAction())){
-        H.postDelayed(openOnWake,180);
-        H.postDelayed(openOnWake,650);
+        requestLock();
+        if(events!=null)events.monitor();
       }else{
           pendingLock=null;
           Activity a=lock.get();

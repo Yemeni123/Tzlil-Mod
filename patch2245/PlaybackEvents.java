@@ -30,13 +30,27 @@ final class PlaybackEvents implements Runnable {
                 return null;
             });
             call(player,"h0",new Class[]{type},listener);
-            run();
+            run();monitor();
         }catch(Exception e){
             if(retries++<5)H.postDelayed(this::connect,400);
             else android.util.Log.w("TzlilPatch","Playback events",e);
         }
     }
+    // Sample only while the keyguard is on screen. Media-session commands
+    // can otherwise arrive before the controller observer is registered.
+    final Runnable poll=this::monitor;
+    void monitor(){
+        H.removeCallbacks(poll);
+        if(service!=host)return;
+        PowerManager power=host.getSystemService(PowerManager.class);
+        KeyguardManager key=host.getSystemService(KeyguardManager.class);
+        if(power!=null&&power.isInteractive()&&key!=null&&key.isKeyguardLocked()){
+            run();
+            H.postDelayed(poll,500);
+        }
+    }
     void close(){
+        H.removeCallbacks(poll);
         H.removeCallbacks(this);
         try{if(listener!=null)call(player,"M0",new Class[]{type},listener);}catch(Exception ignored){}
         listener=null;
@@ -46,7 +60,7 @@ final class PlaybackEvents implements Runnable {
         if(service!=host||listener==null)return;
         try{
             boolean wants=(Boolean)no(player,"E");
-            if(!wants||num(player,"c")==4){started=false;return;}
+            if(!wants||num(player,"c")==4){started=false;pendingLock=null;H.removeCallbacks(openOnWake);return;}
             if(!playing())return;
             if(!started){started=true;
                 resumeLocked();
@@ -61,9 +75,7 @@ final class PlaybackEvents implements Runnable {
         pendingLock=new Intent().setClassName(host,"com.tzlil.player.ui.LockScreenActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_USER_ACTION);
         if(power!=null&&power.isInteractive()){
-            H.removeCallbacks(openOnWake);
-            H.postDelayed(openOnWake,150);
-            H.postDelayed(openOnWake,650);
+            requestLock();
         }
     }
 }
