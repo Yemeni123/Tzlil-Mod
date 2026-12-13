@@ -251,17 +251,6 @@ patch('d/m',activityResult,activityResult+'''
     return-void
     :plus_other_result''')
 
-# Keep one adjacent page composed throughout a gesture, instead of switching
-# between zero and one after a delayed effect. Respect reduced motion.
-patch("I4/V2","move/from16 v12, v18\n\n    .line 1773\n    .line 1774\n    move-object/from16 v18, v23","""invoke-interface {v1}, Lg0/W0;->getValue()Ljava/lang/Object;
-    move-result-object v12
-    check-cast v12, LF4/c3;
-    invoke-virtual {v12}, LF4/c3;->r2()Z
-    move-result v12
-    xor-int/lit8 v12, v12, 0x1
-    move-object/from16 v18, v23
-    """)
-
 # Same-volume card copies use the existing worker with the selected collection.
 patch('I4/X','invoke-virtual {v4, v5, v9}, Landroid/content/ContentResolver;->insert(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;',
       'invoke-static {v4, v5, v9}, Lcom/tzlil/patch/FolderPicker;->insert(Landroid/content/ContentResolver;Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;')

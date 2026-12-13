@@ -52,6 +52,11 @@ public final class WholeFolder {
         return null;
     }
     private void pick(Activity a,int code){
+        if(code==TARGET){
+            pending.put(a,this);
+            Destination.choose(a,code);
+            return;
+        }
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         TreeGrant.prepare(i);
         if(code==SOURCE&&hint()!=null&&android.os.Build.VERSION.SDK_INT>=26)
