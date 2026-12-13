@@ -199,3 +199,7 @@ patch('I4/jc',anchor,anchor+'''
 s=manifest.read_text()
 assert 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' in s
 manifest.write_text(s.replace('</application>','<service android:name="com.tzlil.patch.FilePlayback" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>'))
+
+# Make the existing USER_PRESENT / SCREEN_ON receiver honor the same switch.
+patch('H4/E0','invoke-virtual {p1}, LF4/c3;->n1()Z',
+      'invoke-static {v4}, Lcom/tzlil/patch/PlayerPanel;->unlockEnabled(Ljava/lang/Object;)Z')

@@ -158,7 +158,7 @@ final class LockPanel {
     static boolean autoClose(Activity a){
         KeyguardManager key=a.getSystemService(KeyguardManager.class);
         return key!=null&&!key.isDeviceLocked()&&!key.isKeyguardLocked()
-            &&a.getSharedPreferences("plus_lock",Context.MODE_PRIVATE).getBoolean("unlock",true);
+            &&unlockEnabled(a);
     }
     boolean sawLock;
     void options(){

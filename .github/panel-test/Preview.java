@@ -73,6 +73,10 @@ public class Preview extends android.app.Activity {
                         find("מילים");find("תור השמעה");find("מועדפים");find("האלבום");
                         find("אפשרויות").performClick();break;
                     case 1:
+                        find("סגירה לאחר פתיחת המכשיר").performClick();
+                        if(PlayerPanel.unlockEnabled(this))throw new AssertionError("Unlock still enabled");
+                        find("סגירה לאחר פתיחת המכשיר").performClick();
+                        if(!PlayerPanel.unlockEnabled(this))throw new AssertionError("Unlock still disabled");
                         find("טיימר").performClick();break;
                     case 2:
                         find("שעות");find("דקות");find("שניות");find("הפעלה");

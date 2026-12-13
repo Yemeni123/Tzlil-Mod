@@ -240,6 +240,9 @@ public final class PlayerPanel {
     call(player,"h0",new Class[]{iface},listener);
     listenerPlayer=player;
   }
+  public static boolean unlockEnabled(Object host){
+    return host instanceof Activity && ((Activity)host).getSharedPreferences("plus_lock",Context.MODE_PRIVATE).getBoolean("unlock",true);
+  }
   static Intent pendingLock;
   static java.lang.ref.WeakReference<Activity> lock=new java.lang.ref.WeakReference<>(null);
   static boolean visible(){
