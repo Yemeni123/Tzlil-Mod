@@ -195,7 +195,7 @@ final class FloatingPlayer {
         compact=value;bubble.setVisibility(value?View.VISIBLE:View.GONE);
         expanded.setVisibility(value?View.GONE:View.VISIBLE);
         params.width=cardWidth();
-        if(changing&&value)move(width()-params.width-px(6),Math.min(px(64),height()/8));
+        if(changing&&value)move(px(10),height()/4-params.width/2);
         else if(changing)move(expandedX,expandedY);
         else move(params.x,params.y);
     }

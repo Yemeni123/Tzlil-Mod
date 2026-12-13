@@ -148,7 +148,7 @@ public class Preview extends android.app.Activity {
                         find("מזעור הנגן").performClick();break;
                     case 8:
                         FloatingPlayer mini=PlayerPanel.overlay;
-                        if(mini.params.x+mini.params.width<mini.width()-mini.px(8)||mini.params.y>mini.height()/6)
+                        if(mini.params.x!=mini.px(10)||mini.params.y+mini.params.width/2!=mini.height()/4)
                             throw new AssertionError("Bubble not docked");
                         find("הרחבת הנגן הצף").performClick();
                         if(mini.params.x!=mini.expandedX||mini.params.y!=mini.expandedY)
