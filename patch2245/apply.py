@@ -201,7 +201,10 @@ assert 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' in s
 (base/'res/drawable/plus_qs.xml').write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
 <path android:fillColor="#FFFFFFFF" android:pathData="M10,3h10v4h-7v10a5,5 0,1 1,-3 -4.58Z M18,11h2v3h3v2h-3v3h-2v-3h-3v-2h3Z"/>
 </vector>""")
-s=s.replace('</application>',"""<service android:name="com.tzlil.patch.PlayerTile" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/plus_qs" android:label="צליל פלוס">
+launcher='<action android:name="android.intent.action.MAIN"/>'
+assert launcher in s
+s=s.replace(launcher,'<action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter><intent-filter>'+launcher,1)
+s=s.replace('</application>', """<service android:name="com.tzlil.patch.PlayerTile" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/plus_qs" android:label="צליל פלוס">
 <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
 </service></application>""")
 manifest.write_text(s.replace('</application>' ,'<service android:name="com.tzlil.patch.FilePlayback" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>'))

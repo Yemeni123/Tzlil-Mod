@@ -10,7 +10,7 @@ public class e {
         public void M0(c2.W w){observer=null;}
         public int c(){return 3;}
         public boolean E(){return true;}
-        public boolean O(){return true;}
+        public boolean O(){return !paused;}
         public Object o0(){return song;}
         public int Q0(){return 2;}
         public int Y(){return 0;}
@@ -18,6 +18,8 @@ public class e {
         public Item J0(){Item t=U0(index);t.a=""+(index+1);return t;}
     }
     public static int index;
+    static boolean paused;
+    public void W0(){paused=!paused;android.util.Log.i("PanelTest","tile paused="+paused);}
     public void U(){index=1;q.observer.changed();}
     public void m0(){index=0;q.observer.changed();}
     public final State u=new State();

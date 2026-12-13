@@ -50,6 +50,14 @@ jobs:
           adb shell appops set com.tzlil.patch SYSTEM_ALERT_WINDOW allow
           adb shell am start -W -n com.tzlil.patch/.Preview
           python3 .github/panel-test/check.py || { adb logcat -d -s AndroidRuntime:E TzlilPatch:W; exit 1; }
+          adb shell cmd statusbar add-tile com.tzlil.patch/.PlayerTile
+          adb shell cmd statusbar expand-settings
+          sleep 3
+          for state in true false; do
+            adb shell cmd statusbar click-tile com.tzlil.patch/.PlayerTile
+            sleep 2
+            adb logcat -d -s PanelTest:I | grep -F "tile paused=$state"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
