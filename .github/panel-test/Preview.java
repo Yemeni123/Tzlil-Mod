@@ -11,7 +11,7 @@ public class Preview extends android.app.Activity {
         super.onCreate(saved);
         startService(new android.content.Intent(this,TestPlayback.class));
         PlayerPanel.install(this);
-        check(-3);
+        check(-6);
     }
     boolean returned;
     protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);returned=true;}
@@ -53,10 +53,30 @@ public class Preview extends android.app.Activity {
         }
         ExternalAudio.resolved(this,u,T3.e.song);
     }
+    void swipe(int sign){
+        long t=android.os.SystemClock.uptimeMillis();
+        View root=find("תור השמעה");
+        while(!(root instanceof android.widget.FrameLayout))root=(View)root.getParent();
+        for(int i=0;i<3;i++){
+            android.view.MotionEvent event=android.view.MotionEvent.obtain(t,t+30*i,
+                i==0?0:i==1?2:1,200,370+sign*150*Math.min(i,1),0);
+            root.dispatchTouchEvent(event);event.recycle();
+        }
+    }
     void check(int step){
         PlayerPanel.H.postDelayed(()->{
             try {
                 switch(step){
+                    case -6:
+                        if(StatusBanner.card==null)throw new AssertionError("Missing banner");
+                        swipe(-1);break;
+                    case -5:
+                        if(T3.e.index!=1||StatusBanner.card==null||match(StatusBanner.card,"שיר שני")==null)
+                            throw new AssertionError("Next swipe/banner");
+                        swipe(1);break;
+                    case -4:
+                        if(T3.e.index!=0)throw new AssertionError("Previous swipe");
+                        StatusBanner.dismiss();break;
                     case -3: find("תור השמעה").performClick();break;
                     case -2: ((TextView)find("חיפוש בתור")).setText("שני");break;
                     case -1: find("שיר שני").performClick();break;

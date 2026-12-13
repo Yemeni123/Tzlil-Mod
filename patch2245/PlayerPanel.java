@@ -185,8 +185,9 @@ public final class PlayerPanel {
       return false;
     }
   }
-  public static void attach(Service s){service=s;registerWake(s);}
-  public static void detach(Service s){if(service==s){if(overlay==null||!overlay.direct)hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
+  static PlaybackEvents events;
+  public static void attach(Service s){service=s;registerWake(s);events=new PlaybackEvents(s);H.post(events::connect);}
+  public static void detach(Service s){if(service==s){if(events!=null)events.close();events=null;if(overlay==null||!overlay.direct)hide();if(wake!=null)try{s.unregisterReceiver(wake);}catch(Exception ignored){}wake=null;pendingLock=null;H.removeCallbacks(openOnWake);removeListener();service=null;deadline=0;H.removeCallbacks(tick);}}
   static void hide(){
     FloatingPlayer old=overlay;overlay=null;
     if(old!=null)old.close();
@@ -275,6 +276,7 @@ public final class PlayerPanel {
     if(wake!=null||Build.VERSION.SDK_INT<29)return;
     wake=new BroadcastReceiver(){public void onReceive(Context context,Intent intent){
       H.removeCallbacks(openOnWake);
+      if(Intent.ACTION_SCREEN_OFF.equals(intent.getAction())){StatusBanner.dismiss();return;}
       if(Intent.ACTION_SCREEN_ON.equals(intent.getAction())){
         H.postDelayed(openOnWake,180);
         H.postDelayed(openOnWake,650);
@@ -286,6 +288,7 @@ public final class PlayerPanel {
     }};
     IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);
     filter.addAction(Intent.ACTION_USER_PRESENT);
+    filter.addAction(Intent.ACTION_SCREEN_OFF);
     try{
       if(Build.VERSION.SDK_INT>=33)s.registerReceiver(wake,filter,Context.RECEIVER_NOT_EXPORTED);
       else s.registerReceiver(wake,filter);

@@ -25,6 +25,31 @@ final class LockPanel {
     TextView titleView, artist, album, play, heart, elapsed, total, more;
     Object last, draggingItem;
     boolean dragging;
+    LinearLayout details;
+    int direction;
+    long swipedAt;
+    void slide(View view,float y,float alpha,int duration){
+        view.animate().cancel();
+        view.animate().translationY(y).alpha(alpha).setDuration(duration)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    void swipe(int sign){
+        direction=sign;
+        swipedAt=android.os.SystemClock.uptimeMillis();
+        slide(details,sign*px(78),0,140);
+        slide(art,sign*px(90),0.12f,165);
+        action(sign<0?"U":"m0");
+        root.removeCallbacks(refresh);
+        root.postDelayed(refresh,150);
+    }
+    void settle(boolean changed){
+        if(changed){
+            details.setTranslationY(-direction*px(82));details.setAlpha(0);
+            art.setTranslationY(-direction*px(108));art.setAlpha(0);
+        }
+        direction=0;
+        slide(details,0,1,245);slide(art,0,1,315);
+    }
     long duration,displayedPosition;
     int px(int d){return dp(a,d);}
     LockPanel(Activity activity){
@@ -43,7 +68,7 @@ final class LockPanel {
                         skipped=true;
                         MotionEvent cancel=MotionEvent.obtain(ev);
                         cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
-                        action(dy<0?"U":"m0");
+                        swipe(dy<0?-1:1);
                     }
                 }
                 return skipped||super.dispatchTouchEvent(ev);
@@ -103,7 +128,7 @@ final class LockPanel {
         space(1.8f);
         LinearLayout info=band(110);
         key(info,"−10","חזרה עשר שניות",18,1,()->seek("D0",-10000));
-        LinearLayout details=new LinearLayout(a);details.setOrientation(1);details.setGravity(Gravity.CENTER);
+        details=new LinearLayout(a);details.setOrientation(1);details.setGravity(Gravity.CENTER);
         info.addView(details,new LinearLayout.LayoutParams(0,-1,3.4f));
         titleView=text(details,20,FG);titleView.setSingleLine(false);titleView.setMaxLines(2);
         titleView.setTypeface(null,Typeface.BOLD);artist=text(details,15,FG);album=text(details,13,0xffc3d4db);
@@ -195,10 +220,10 @@ final class LockPanel {
         Button sleep=button(a,line(a,box),"טיימר",()->{close.run();timer(a);});style(sleep,true);
         button(a,line(a,box),"ערבוב התור",()->{close.run();action("K0");});
         for(String[] setting:new String[][]{{"swipe","החלקה למעלה ולמטה למעבר שיר"},
-                {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"}}){
+                {"unlock","סגירה לאחר פתיחת המכשיר"},{"system_auth","אימות מערכת בהדלקת המסך"},{"black","רקע שחור במקום עטיפה"},{"awake","השארת המסך דולק"},{"banner","באנר בהחלפת שיר"}}){
             if(setting[0].equals("system_auth")&&android.os.Build.VERSION.SDK_INT<26)continue;
             Switch toggle=new Switch(a);toggle.setText(setting[1]);toggle.setTextColor(FG);toggle.setTextSize(14);
-            toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("swipe")||setting[0].equals("unlock")));
+            toggle.setChecked(preferences.getBoolean(setting[0],setting[0].equals("banner")||setting[0].equals("swipe")||setting[0].equals("unlock")));
             toggle.setOnCheckedChangeListener((v,on)->{preferences.edit().putBoolean(setting[0],on).apply();applySettings();});
             box.addView(toggle,-1,px(48));
             if(setting[0].equals("system_auth")){
@@ -255,6 +280,7 @@ final class LockPanel {
                     last=current;titleView.setText(String.valueOf(get(current,"b")));
                     artist.setText(String.valueOf(get(current,"c")));album.setText(String.valueOf(get(current,"d")));
                     background(current);
+                    if(direction!=0)settle(true);
                 }
                 boolean on=playing();
                 playIcon.playing(on);play.setContentDescription(on?"השהיה":"הפעלה");
@@ -267,7 +293,8 @@ final class LockPanel {
                 boolean fav=current!=null&&((Set<?>)no(get(c(),"J0"),"getValue")).contains(get(current,"a"));
                 heart.setText(fav?"♥":"♡");heart.setTextColor(fav?0xffff8096:FG);
             }catch(Exception ignored){}
-            root.postDelayed(this,450);
+            if(direction!=0&&android.os.SystemClock.uptimeMillis()-swipedAt>550)settle(false);
+            root.postDelayed(this,direction==0?450:50);
         }
     };
     void background(Object current){

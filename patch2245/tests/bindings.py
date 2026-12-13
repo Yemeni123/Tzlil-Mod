@@ -48,3 +48,6 @@ assert all(check in auth.split("key.requestDismissKeyguard")[0] for check in
            ['getBoolean("system_auth",false)', 'key.isDeviceLocked()', 'key.isDeviceSecure()',
             'key.isKeyguardLocked()', 'requestedThisWake=true', 'a.hasWindowFocus()', 'power.isInteractive()'])
 assert 'disableKeyguard' not in lock+panel
+method('j2/z','E()Z')
+assert '->lockScreen:Z' in method('F4/c3','m1()Z')
+method('com/tzlil/player/playback/PlaybackService','k()LF4/b2;')
