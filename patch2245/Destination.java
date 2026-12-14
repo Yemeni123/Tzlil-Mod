@@ -9,7 +9,7 @@ import android.provider.DocumentsContract;
 import android.widget.Toast;
 import java.util.*;
 
-final class Destination {
+public final class Destination {
     private static final String STORAGE="com.android.externalstorage.documents";
     static final int BROWSE=0x5249;
     private static final WeakHashMap<Activity,Integer> requests=new WeakHashMap<>();
@@ -27,18 +27,21 @@ final class Destination {
         return false;
     }
     static SharedPreferences settings(Context c){return c.getSharedPreferences("plus_transfer",0);}
-    static void choices(Activity a,android.widget.LinearLayout body){
-        android.widget.RadioGroup group=new android.widget.RadioGroup(a);
+    public static boolean openSetting(String key){
+        if(!"plus_destination".equals(key))return false;
+        Activity a=FolderPicker.host.get();
+        if(a==null||a.isFinishing()||a.isDestroyed())return true;
+        SharedPreferences prefs=settings(a);
         String[] labels={"בחירת תיקייה ישירות בסייר Android","מעבר לסיירים אחרים ואז אישור תיקייה"};
-        for(int i=0;i<2;i++){
-            android.widget.RadioButton b=new android.widget.RadioButton(a);
-            b.setId(android.view.View.generateViewId());b.setText(labels[i]);
-            b.setMinHeight(Math.round(48*a.getResources().getDisplayMetrics().density));
-            group.addView(b);
-        }
-        group.check(group.getChildAt(settings(a).getBoolean("browse",false)?1:0).getId());
-        group.setOnCheckedChangeListener((g,id)->settings(a).edit().putBoolean("browse",id==g.getChildAt(1).getId()).apply());
-        body.addView(group);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(a)
+            .setTitle("יעד להעתקה ולהעברה")
+            .setSingleChoiceItems(labels,prefs.getBoolean("browse",false)?1:0,(d,index)->{
+                prefs.edit().putBoolean("browse",index==1).apply();
+                d.dismiss();
+            }).setNegativeButton("ביטול",null).create();
+        dialog.getWindow().getDecorView().setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        dialog.show();
+        return true;
     }
     static void tree(Activity a,int code,Uri hint){
         if(code==WholeFolder.SOURCE||!settings(a).getBoolean("browse",false)){confirm(a,code,hint);return;}

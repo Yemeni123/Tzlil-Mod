@@ -333,3 +333,34 @@ start_item='invoke-virtual {v3, v4, v2, v6, v7}, Lj2/z;->m(Ljava/util/List;IJ)V'
 patch('H4/L0',start_item,'''invoke-static {v4, v2, v6, v7}, Lcom/tzlil/patch/ExternalAudio;->initial(Ljava/util/List;IJ)J
     move-result-wide v6
     '''+start_item)
+
+# Add a native settings row to g_lib after library and lyrics.
+catalog='sput-object v3, LI4/ni;->a:Ljava/util/List;'
+patch('I4/ni',catalog,'''invoke-static {v3}, LI4/ni;->plusDestination(Ljava/util/List;)Ljava/util/List;
+    move-result-object v3
+    '''+catalog)
+ni=next(base.glob('smali*/I4/ni.smali'))
+ni.write_text(ni.read_text()+'''
+.method private static plusDestination(Ljava/util/List;)Ljava/util/List;
+    .locals 5
+    new-instance v0, Ljava/util/ArrayList;
+    invoke-direct {v0, p0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    new-instance v1, LL4/m;
+    const-string v2, "plus_destination"
+    const-string v3, "יעד להעתקה ולהעברה"
+    const-string v4, "בחירת תיקייה בסייר Android או דרך סיירים אחרים"
+    invoke-direct {v1, v2, v3, v4}, LL4/m;-><init>(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    return-object v0
+.end method
+''')
+patch('I4/ni','filled-new-array {v0, v5}, [Ljava/lang/String;', '''const-string v13, "plus_destination"
+    filled-new-array {v0, v5, v13}, [Ljava/lang/String;''')
+click=':pswitch_2\n    new-instance v0, LI4/Rf;'
+patch('I4/I6',click,''' :pswitch_2
+    invoke-static {v5}, Lcom/tzlil/patch/Destination;->openSetting(Ljava/lang/String;)Z
+    move-result v0
+    if-eqz v0, :plus_native_setting
+    return-object v3
+    :plus_native_setting
+    new-instance v0, LI4/Rf;''')
