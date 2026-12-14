@@ -16,27 +16,15 @@ for method,hook in [('onCreate','attach'),('onDestroy','detach')]:
         return block.replace('    return-void','    invoke-static {p0}, Lcom/tzlil/patch/PlayerPanel;->'+hook+'(Landroid/app/Service;)V\n    return-void')
     s,count=re.subn(pattern,insert,s,flags=re.S)
     assert count==1,method
-# Keep the native queue snapshot. Only close on swipe when playback is inactive.
+# Task removal must not invoke the explicit stop command (closeOnSwipeAway).
+# Preserve the original stopSelf path for paused sessions.
 start=s.index(' onTaskRemoved(Landroid/content/Intent;)V')
 end=s.index('.end method',start)
 block=s[start:end]
-marker='    invoke-virtual {p0}, Lcom/tzlil/player/playback/PlaybackService;->k()LF4/b2;'
-assert block.count(marker)==1 and '->d0(Z)V' in block.split(marker)[0]
-s=s[:start]+block.replace(marker,'''
-    iget-object p1, p0, Lcom/tzlil/player/playback/PlaybackService;->s:Lg3/q0;
-    if-eqz p1, :plus_idle
-    invoke-virtual {p1}, Lg3/q0;->a()Lc2/Y;
-    move-result-object p1
-    if-eqz p1, :plus_idle
-    invoke-interface {p1}, Lc2/Y;->E()Z
-    move-result v0
-    if-eqz v0, :plus_idle
-    invoke-interface {p1}, Lc2/Y;->Q0()I
-    move-result v0
-    if-eqz v0, :plus_idle
-    return-void
-    :plus_idle
-'''+marker)+s[end:]
+a=block.index('    invoke-virtual {p0}, Lcom/tzlil/player/playback/PlaybackService;->k()LF4/b2;')
+b=block.index('    :cond_0',a)
+assert '->d0(Z)V' in block[:a] and '->e()V' in block[a:b] and '->E()Z' in block[b:]
+s=s[:start]+block[:a]+block[b:]+s[end:]
 svc.write_text(s)
 manifest=base/'AndroidManifest.xml'
 s=manifest.read_text().replace('</queries>', '''
@@ -364,3 +352,42 @@ patch('I4/I6',click,''' :pswitch_2
     return-object v3
     :plus_native_setting
     new-instance v0, LI4/Rf;''')
+
+# Only the exit snapshot entry point is guarded. Keep the native DB writer,
+# queue editing and explicit clear paths unchanged.
+controller=next(base.glob('smali*/H4/x2.smali'))
+s=controller.read_text()
+a=s.index('.method public final d0(Z)V')
+b=s.index('.end method',a)
+old=s[a:b]
+assert 'persist-queue' in old and 'LH4/G;-><init>' in old and '->N0()LH4/g1;' in old
+s=s[:a]+'''.method public final d0(Z)V
+    .locals 4
+    :try_start
+    invoke-virtual {p0}, LH4/x2;->N0()LH4/g1;
+    move-result-object v1
+    if-eqz v1, :done
+    iget-object v0, v1, LH4/g1;->d:Ljava/lang/Object;
+    check-cast v0, Ljava/util/List;
+    iget v2, v1, LH4/g1;->a:I
+    iget-object v3, p0, LH4/x2;->q:Lj2/z;
+    invoke-virtual {v3}, LD2/e;->Q0()I
+    move-result v3
+    invoke-static {v0, v2, v3}, Lcom/tzlil/patch/QueueSave;->valid(Ljava/util/List;II)Z
+    move-result v0
+    if-eqz v0, :done
+    :try_end
+    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :done
+    iget-object v0, p0, LH4/x2;->m0:Lj5/q0;
+    if-eqz v0, :save
+    const/4 v2, 0x0
+    invoke-virtual {v0, v2}, Lj5/j0;->a(Ljava/util/concurrent/CancellationException;)V
+    :save
+    new-instance v2, LH4/G;
+    const/4 v3, 0x7
+    invoke-direct {v2, p0, v3, v1}, LH4/G;-><init>(Ljava/lang/Object;ILjava/lang/Object;)V
+    invoke-static {v2, p1}, Lcom/tzlil/patch/QueueSave;->submit(Ljava/lang/Runnable;Z)V
+    :done
+    return-void
+'''+s[b:]
+controller.write_text(s)
